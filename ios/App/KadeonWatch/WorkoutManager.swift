@@ -175,6 +175,9 @@ final class RunManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HK
     private var samples: [(t: Double, m: Double)] = []
     private var stepStart: (t: Double, m: Double) = (0, 0)
     private var splits: [[String: Double]] = []
+    /// The trace sent to the iPhone with the run: one point every 4 s, [time ms, lat, lon, altitude (-10000 if unknown), bpm].
+    private var trackPts: [[Double]] = []
+    private var lastPtT: Double = 0
     private var effortResults: [String] = []
     private var lastKm = 0
     private var lastKmAt: (t: Double, m: Double) = (0, 0)
@@ -336,7 +339,7 @@ final class RunManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HK
     private func resetCounters() {
         elapsed = 0; meters = 0; heartRate = 0; averageHeartRate = 0; calories = 0; pace = 0
         stepIndex = 0; paceWarning = 0; autoPaused = false; kmToast = nil
-        samples = []; stepStart = (0, 0); splits = []; effortResults = []
+        samples = []; stepStart = (0, 0); splits = []; effortResults = []; trackPts = []; lastPtT = 0
         lastKm = 0; lastKmAt = (0, 0); outside = 0; lastWarnAt = -100; lastSpokenAt = -100; spokenInStep = 0; still = 0; moving = 0; manualPause = false
         elevation = 0; lastTick = 0; segs = []; segStart = 0; workSecs = 0; inBandSecs = 0; blockToast = nil
     }
@@ -520,6 +523,7 @@ final class RunManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HK
             "secs": elapsed, "meters": meters, "hr": averageHeartRate, "kcal": calories,
             "splits": guided && !isIndoor ? splits : [],
         ]
+        if !isIndoor, trackPts.count >= 10 { payload["track"] = trackPts }
         if isIndoor {
             payload["activity"] = r?.activity ?? "treadmill"
             payload["elevation"] = elevation
@@ -629,6 +633,16 @@ final class RunManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HK
             if let last = locations.last { self.gpsReady = last.horizontalAccuracy >= 0 && last.horizontalAccuracy <= 30 }
             guard self.session != nil else { return }
             if !good.isEmpty, self.phase == .running { self.route?.insertRouteData(good) { _, _ in } }
+            if self.phase == .running, !self.indoor {
+                for loc in good {
+                    let t = loc.timestamp.timeIntervalSince1970
+                    if t - self.lastPtT < 4 { continue }
+                    self.lastPtT = t
+                    let alt = loc.verticalAccuracy > 0 ? (loc.altitude * 10).rounded() / 10 : -10000
+                    self.trackPts.append([(t * 1000).rounded(), (loc.coordinate.latitude * 1e6).rounded() / 1e6,
+                                          (loc.coordinate.longitude * 1e6).rounded() / 1e6, alt, self.heartRate.rounded()])
+                }
+            }
             // Automatic pause: stopped for 8 s; starts again after 3 s of running.
             guard let speed = locations.last?.speed, speed >= 0 else { return }
             if self.phase == .running {

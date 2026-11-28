@@ -14,6 +14,8 @@ import { fmtKg } from './lib/stats.js';
 import { watchWorkout, guidedRun, buildPlan, runVerdict, ymd } from './lib/running.js';
 import { saveRunLog } from './data.jsx';
 import { TEMPLATES, templateSession, summaryOf } from './lib/treadmill.js';
+import { buildTrack } from './lib/track.js';
+import { hasHealthConsent } from './beta.js';
 
 const SEQ = 'app-sport-watch-seq';
 const readSeq = () => { try { return Number(localStorage.getItem(SEQ)) || 0; } catch { return 0; } };
@@ -79,11 +81,24 @@ async function saveWatchRun(a, data) {
   const plan = data.runProfile ? buildPlan(data.runProfile, data.runLogs, data.workouts).weeks.flat() : [];
   const session = a.key ? plan.find((x) => x.key === a.key) : null;
   const splits = session && Array.isArray(a.splits) && a.splits.length ? runVerdict(session, a.splits) : null;
+  const km = Math.round(a.meters / 10) / 100;
+  // The trace recorded by the watch (one point every 4 s): kept only with the consent for
+  // health and location data.
+  let built = null;
+  if (Array.isArray(a.track) && a.track.length >= 10) {
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      if (hasHealthConsent(u?.user)) {
+        built = buildTrack(a.track.map(([t, lat, lon, alt, hr]) => ({ t, lat, lon, ele: alt > -9999 ? alt : null, hr: hr > 0 ? hr : null })), { distanceKm: km });
+      }
+    } catch { built = null; }
+  }
   await saveRunLog({
     done_at: done.toISOString(), session_key: session?.key || null, kind: session?.kind || null,
-    distance_km: Math.round(a.meters / 10) / 100, duration_s: Math.round(a.secs),
+    distance_km: km, duration_s: Math.round(a.secs),
     avg_hr: a.hr > 0 ? Math.round(a.hr) : null, calories: a.kcal > 0 ? Math.round(a.kcal) : null,
     source: 'watch', splits,
+    ...(built ? { stats: built.stats, track: built.track, elevation_m: built.stats.gain } : {}),
   });
   await data.refresh();
 }

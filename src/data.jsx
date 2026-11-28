@@ -214,6 +214,14 @@ export async function importRuns(runs, existing, onProgress) {
   return { added: todo.length, skipped: runs.length - todo.length, enriched: fill.length };
 }
 
+// Adds the detail (trace, splits, curves) to a run already logged.
+export async function saveRunDetail(id, built, log) {
+  const patch = { stats: built.stats, track: built.track };
+  if (log?.elevation_m == null && built.stats.gain != null) patch.elevation_m = built.stats.gain;
+  const { error } = await supabase.from('run_logs').update(patch).eq('id', id);
+  if (error) throw error;
+}
+
 // The curves of one run (pace, heart rate, altitude, trace), or null.
 export async function loadTrack(id) {
   const { data, error } = await supabase.from('run_logs').select('track').eq('id', id).maybeSingle();

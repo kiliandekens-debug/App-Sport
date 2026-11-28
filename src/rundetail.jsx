@@ -6,7 +6,10 @@ import { Link } from 'react-router-dom';
 import { Icon, StatGrid } from './components.jsx';
 import { fmtKg } from './lib/stats.js';
 import { mmss, hms, pacesOf } from './lib/running.js';
-import { loadTrack } from './data.jsx';
+import { loadTrack, saveRunDetail } from './data.jsx';
+import { isNative, healthTrackFor } from './native.js';
+import { useUi } from './ui.jsx';
+import { ensureHealthConsent } from './beta.js';
 import { EFFORTS, HR_ZONES, hrZones, hrMaxOf, effortRank } from './lib/track.js';
 
 const pct = (x) => `${Math.round(x * 100)} %`;
@@ -187,16 +190,7 @@ export function RunDetail({ l, data }) {
         </div>
       )}
 
-      {!st && (
-        <Link to="/reglages" className="notice" style={{ color: 'inherit', textDecoration: 'none', alignItems: 'center' }}>
-          <Icon name="upload" size={18} />
-          <span className="grow stack" style={{ gap: 2 }}>
-            <span className="notice-t">Tracé, temps au km et fréquence cardiaque</span>
-            <span className="xs muted">Réimporte ton archive Strava ou Apple Santé : cette course sera complétée.</span>
-          </span>
-          <Icon name="chevron" size={18} />
-        </Link>
-      )}
+      {!st && <MissingDetail l={l} data={data} />}
 
       {splits.length > 0 && (
         <section className="stack" style={{ gap: 10 }}>
@@ -289,3 +283,44 @@ export function RunDetail({ l, data }) {
   );
 }
 
+
+// A run without its detail. On the iPhone, the trace saved in Apple Health by the watch is read
+// back and the run is completed; elsewhere, the way to get it.
+function MissingDetail({ l, data }) {
+  const ui = useUi();
+  const [busy, setBusy] = useState(false);
+  const native = isNative();
+  const fetchIt = async () => {
+    if (!(await ensureHealthConsent(ui))) return;
+    setBusy(true);
+    try {
+      const built = await healthTrackFor(l);
+      if (!built) { ui.notify('Pas de tracé trouvé dans Apple Santé pour cette course'); return; }
+      await saveRunDetail(l.id, built, l);
+      await data.refresh();
+      ui.notify('Tracé ajouté');
+    } catch (e) { ui.notify(e.message || String(e)); } finally { setBusy(false); }
+  };
+  if (native) {
+    return (
+      <button className="notice" style={{ color: 'inherit', textAlign: 'left', border: 'none', font: 'inherit', alignItems: 'center', width: '100%' }} onClick={fetchIt} disabled={busy}>
+        <Icon name="watch" size={18} />
+        <span className="grow stack" style={{ gap: 2 }}>
+          <span className="notice-t">{busy ? 'Lecture du tracé…' : 'Ajouter le tracé de la montre'}</span>
+          <span className="xs muted">Tracé, temps au km, fréquence cardiaque et altitude, lus dans Apple Santé où ta montre les a enregistrés.</span>
+        </span>
+        <Icon name="chevron" size={18} />
+      </button>
+    );
+  }
+  return (
+    <Link to="/reglages" className="notice" style={{ color: 'inherit', textDecoration: 'none', alignItems: 'center' }}>
+      <Icon name="upload" size={18} />
+      <span className="grow stack" style={{ gap: 2 }}>
+        <span className="notice-t">Tracé, temps au km et fréquence cardiaque</span>
+        <span className="xs muted">{l.source === 'watch' ? 'Ouvre cette course dans l\'app iPhone : elle ajoute le tracé enregistré par ta montre.' : 'Importe ton archive Strava ou Apple Santé : cette course sera complétée.'}</span>
+      </span>
+      <Icon name="chevron" size={18} />
+    </Link>
+  );
+}

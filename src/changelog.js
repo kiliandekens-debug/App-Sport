@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.34.0', date: '2026-11-28', title: 'Le tracé vient de ta montre',
+    items: [
+      'Course lancée avec Kadence sur l\'Apple Watch : la montre envoie son tracé (position, altitude, fréquence cardiaque) avec la course. Carte, temps au km et courbes s\'affichent sans Strava.',
+      'Course déjà faite avec la montre : « Ajouter le tracé de la montre » dans sa fiche le récupère dans Apple Santé.',
+    ],
+  },
+  {
     version: '1.33.1', date: '2026-11-28', title: 'Course objectif plus claire',
     items: [
       'Plan de course, étape 3 : l\'écran dit qu\'il s\'agit de ta course objectif (le 10 km choisi à l\'étape 1) et te laisse lui donner un nom, repris sur la séance du jour J.',

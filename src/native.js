@@ -111,6 +111,20 @@ export async function healthRuns(days = 365) {
     });
 }
 
+// The trace of one run already logged, read from Apple Health (the Kadence watch saves its
+// route there): { stats, track } or null.
+export async function healthTrackFor(log) {
+  const { Health } = await import('capacitor-health');
+  await Health.requestHealthPermissions({ permissions: ['READ_WORKOUTS', 'READ_HEART_RATE', 'READ_ROUTE'] });
+  const at = new Date(log.done_at).getTime();
+  const end = at + (log.duration_s || 3600) * 1000;
+  const { workouts } = await Health.queryWorkouts({ startDate: new Date(at - 5 * 60000).toISOString(), endDate: new Date(end + 30 * 60000).toISOString(), includeHeartRate: true, includeRoute: true, includeSteps: false });
+  const w = (workouts || []).filter((x) => /running/i.test(x.workoutType)).sort((a, b) => Math.abs(new Date(a.startDate) - at) - Math.abs(new Date(b.startDate) - at))[0];
+  if (!w || Math.abs(new Date(w.startDate) - at) > 5 * 60000) return null;
+  const { pointsFromHealth, buildTrack } = await import('./lib/track.js');
+  return buildTrack(pointsFromHealth(w.route || [], w.heartRate || []), { distanceKm: Number(log.distance_km) || null });
+}
+
 // --- Status bar follows the app theme. ---
 export async function nativeStatusBar(dark) {
   if (!isNative()) return;
