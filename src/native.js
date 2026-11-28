@@ -78,22 +78,35 @@ export const healthLinked = () => { try { return localStorage.getItem(LINKED) ==
 // Returns runs in the shape importRuns() expects.
 export async function healthRuns(days = 365) {
   const { Health } = await import('capacitor-health');
-  await Health.requestHealthPermissions({ permissions: ['READ_WORKOUTS', 'READ_DISTANCE', 'READ_HEART_RATE', 'READ_ACTIVE_CALORIES'] });
+  await Health.requestHealthPermissions({ permissions: ['READ_WORKOUTS', 'READ_DISTANCE', 'READ_HEART_RATE', 'READ_ACTIVE_CALORIES', 'READ_ROUTE'] });
   const end = new Date();
   const start = new Date(end.getTime() - days * 86400000);
   try { localStorage.setItem(LINKED, '1'); } catch { /* private mode */ }
-  const { workouts } = await Health.queryWorkouts({ startDate: start.toISOString(), endDate: end.toISOString(), includeHeartRate: true, includeRoute: false, includeSteps: false });
-  return (workouts || [])
+  // The route (GPS) comes with each workout: a year of runs is read in 3-month slices.
+  const { pointsFromHealth, buildTrack } = await import('./lib/track.js');
+  const all = [];
+  for (let a = start.getTime(); a < end.getTime(); a += 91 * 86400000) {
+    const b = Math.min(end.getTime(), a + 91 * 86400000);
+    let res;
+    try { res = await Health.queryWorkouts({ startDate: new Date(a).toISOString(), endDate: new Date(b).toISOString(), includeHeartRate: true, includeRoute: true, includeSteps: false }); }
+    catch { res = await Health.queryWorkouts({ startDate: new Date(a).toISOString(), endDate: new Date(b).toISOString(), includeHeartRate: true, includeRoute: false, includeSteps: false }); }
+    all.push(...(res.workouts || []));
+  }
+  return all
     .filter((w) => /running/i.test(w.workoutType) && w.distance > 300)
     .map((w) => {
       const hr = (w.heartRate || []).map((h) => h.bpm).filter(Boolean);
+      const km = Math.round((w.distance / 1000) * 100) / 100;
+      let built = null;
+      try { built = buildTrack(pointsFromHealth(w.route || [], w.heartRate || []), { distanceKm: km }); } catch { built = null; }
       return {
         done_at: new Date(w.startDate).toISOString(),
-        distance_km: Math.round((w.distance / 1000) * 100) / 100,
+        distance_km: km,
         duration_s: Math.round(w.duration),
         avg_hr: hr.length ? Math.round(hr.reduce((a, b) => a + b, 0) / hr.length) : null,
         calories: w.calories ? Math.round(w.calories) : null,
         source: 'apple-health',
+        ...(built ? { stats: built.stats, track: built.track, elevation_m: built.stats.gain } : {}),
       };
     });
 }

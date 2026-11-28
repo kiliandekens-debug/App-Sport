@@ -739,3 +739,46 @@ html { scroll-padding-top: calc(70px + env(safe-area-inset-top)); }
 .warn.callout > svg { flex: none; color: var(--warm); margin-top: 1px; }
 .warn.callout .notice-t { font-weight: 650; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Run detail (Strava style, Kadence look). */
+.rd-map { flex: none; border-radius: var(--r-l); background: radial-gradient(120% 90% at 30% 20%, color-mix(in srgb, var(--brand) 10%, var(--raised)), var(--raised)); overflow: hidden; display: flex; }
+.rd-map svg { width: 100%; height: 100%; }
+.rd-route { fill: none; stroke: var(--brand); stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
+.rd-route-halo { fill: none; stroke: color-mix(in srgb, var(--brand) 25%, transparent); stroke-width: 22; stroke-linejoin: round; stroke-linecap: round; }
+.rd-start { fill: var(--run-fill); stroke: var(--card); stroke-width: 6; }
+.rd-end { fill: var(--text); stroke: var(--card); stroke-width: 6; }
+.rd-coach { background: var(--raised); box-shadow: none; }
+.rd-splits { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; font-size: 15px; }
+.rd-splits > div { display: grid; grid-template-columns: 34px 48px minmax(0, 1fr) 40px 36px; gap: 10px; align-items: center; min-height: 32px; }
+.rd-splits > div > span:nth-child(4), .rd-splits > div > span:nth-child(5) { text-align: right; color: var(--soft); }
+.rd-splits .rd-sh { min-height: 26px; font-size: 12px; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.rd-splits .rd-sh span { color: var(--muted) !important; }
+.rd-bar { height: 18px; display: flex; }
+.rd-bar i { display: block; height: 100%; border-radius: 6px; background: color-mix(in srgb, var(--gym) 55%, var(--chip)); }
+.rd-splits .best .rd-bar i { background: var(--gym); }
+.rd-splits .best > span:nth-child(2) { font-weight: 700; color: var(--accent-text); }
+.rd-chart { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 6px; }
+.rd-y { position: relative; height: 150px; }
+.rd-y span { position: absolute; right: 0; transform: translateY(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rd-plot { position: relative; min-width: 0; }
+.rd-plot svg { display: block; width: 100%; height: 150px; overflow: visible; }
+.rd-grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rd-back { fill: color-mix(in srgb, var(--muted) 18%, transparent); }
+.rd-line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.rd-mean { stroke: var(--text); stroke-width: 1.2; stroke-dasharray: 5 5; opacity: 0.55; vector-effect: non-scaling-stroke; }
+.rd-x { position: relative; height: 18px; margin-top: 4px; }
+.rd-x span { position: absolute; transform: translateX(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.rd-rows { display: flex; flex-direction: column; }
+.rd-rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.rd-rows span { color: var(--soft); }
+.rd-rows b { font-family: var(--display); font-weight: 800; font-variant-numeric: tabular-nums; }
+.rd-zones { display: flex; flex-direction: column; gap: 8px; }
+.rd-zone { display: grid; grid-template-columns: 76px minmax(0, 1fr) 84px; gap: 10px; align-items: center; font-size: 13px; }
+.rd-zn { font-weight: 650; }
+.rd-zbar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rd-zbar i { display: block; height: 22px; border-radius: 6px; flex: none; max-width: calc(100% - 44px); }
+.rd-zbar b { font-variant-numeric: tabular-nums; font-size: 13px; }
+.rd-zr { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zc0 { background: var(--z0); } .zc1 { background: var(--z1); } .zc2 { background: var(--z2); } .zc3 { background: var(--z3); } .zc4 { background: var(--z4); }
+.gi.c-rec { background: #FFC933; color: #2A1E00; }
+.tag.muted { background: var(--chip); color: var(--soft); }

@@ -6,6 +6,15 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.32.0', date: '2026-11-28', title: 'Tes courses en détail',
+    items: [
+      'Nouvelle fiche course, comme sur Strava : le tracé, tes chiffres, le mot du coach, les temps au km, les courbes d\'allure, de fréquence cardiaque et d\'altitude.',
+      'Zones de fréquence cardiaque et zones d\'allure (d\'après ton plan), meilleurs efforts sur 400 m, 1 km, 1 mile, 5 km, 10 km… avec tes records.',
+      'Réimporte ton archive Strava (le .zip) ou Apple Santé : tes anciennes courses sont complétées avec leur tracé et leurs temps au km.',
+      'Accord pour les données de santé mis à jour : il mentionne maintenant le tracé GPS, qui n\'est jamais montré à tes amis.',
+    ],
+  },
+  {
     version: '1.31.0', date: '2026-11-28', title: 'Un seul design partout',
     items: [
       'Un seul bleu : le bleu Kadence sur tous les boutons, en clair comme en sombre.',

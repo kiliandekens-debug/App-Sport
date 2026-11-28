@@ -9,6 +9,7 @@ import { fmtKg, fmtInt, sameDay, isWork, isPlausible, volumeOf } from './lib/sta
 import { mmss, hms, vdotOf, raceTime } from './lib/running.js';
 import { isWalk, logTitle, fmtSpeed, fmtIncline } from './lib/treadmill.js';
 import { ShareSheet } from './social.jsx';
+import { RunDetail } from './rundetail.jsx';
 
 const ACTIVITY_LOW = { incline_walk: 'marche inclinée', walk: 'marche dehors', treadmill: 'course sur tapis' };
 
@@ -308,9 +309,11 @@ export function RunSheet({ id, onClose }) {
           </div>
           <button className="icon-btn" aria-label="Fermer" onClick={onClose}><Icon name="close" /></button>
         </div>
-        <div className="wstats" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-          {tiles.map(([val, lab]) => <div key={lab}><b className="display">{val}</b><span>{lab}</span></div>)}
-        </div>
+        {walk || l.activity === 'treadmill' ? (
+          <div className="wstats" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+            {tiles.map(([val, lab]) => <div key={lab}><b className="display">{val}</b><span>{lab}</span></div>)}
+          </div>
+        ) : <RunDetail l={l} data={data} />}
         {v && <span className="small muted" style={{ lineHeight: 1.45 }}>À ce niveau, temps équivalents : 5 km en {hms(raceTime(v, 5))}, 10 km en {hms(raceTime(v, 10))}, semi en {hms(raceTime(v, 21.0975))}. Valable si la course était faite à fond ; pour un footing, ton vrai niveau est plus haut.</span>}
         <span className="xs muted">{l.source === 'strava' ? 'Importée de Strava' : l.source === 'screenshot' ? 'Lue sur une capture' : l.source === 'watch' ? 'Enregistrée avec l\'Apple Watch' : l.source === 'timer' ? 'Enregistrée avec le minuteur' : l.source === 'apple-health' ? 'Importée d\'Apple Santé' : 'Saisie à la main'}{walk && l.activity ? `, ${ACTIVITY_LOW[l.activity]}` : ''}{l.feel ? `, ressenti ${l.feel}/5` : ''}</span>
         <button className="btn" onClick={() => setShare(true)}><Icon name="users" size={16} />Partager avec mes amis</button>

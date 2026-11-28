@@ -7,7 +7,7 @@ Usage:
 
 Supabase is mocked in the browser (page.route): reads return the synthetic tables, writes are recorded.
 """
-import json, re, sys, time, uuid, random, os
+import json, re, sys, time, uuid, random, os, io, zipfile
 from datetime import datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright
 
@@ -36,6 +36,9 @@ while d < now - timedelta(days=1):
                          'weight_kg': round(kg * (0.6 if k == 0 else 1) + i * 0.2, 1), 'reps': random.choice([6, 7, 8, 10]), 'duration_seconds': None, 'distance_km': None, 'superset_id': None})
     d += timedelta(days=random.choice([2, 2, 3]))
 runs = [{'id': f'r{j}', 'done_at': (now - timedelta(days=60 - j * 5)).isoformat(), 'distance_km': 5 + j % 4, 'duration_s': int((5 + j % 4) * 370), 'avg_hr': 150, 'calories': 400, 'feel': 3, 'source': 'strava', 'notes': f'Course {j}', 'session_key': None} for j in range(10)]
+# 1.32.0: the most recent run has its detail (trace, splits, heart rate), as after a Strava archive import.
+FX = json.load(open(os.path.join(os.path.dirname(__file__), 'fixtures', 'run-track.json')))
+runs[9].update({'stats': FX['stats'], 'track': FX['track'], 'distance_km': 5.2, 'duration_s': FX['stats']['moving_s'], 'avg_hr': FX['stats']['hr_avg'], 'notes': 'Sortie du soir'})
 # 1.18.0: one incline walk (12-3-30, felt easy): must not count as a run, and raises the template's level.
 runs.append({'id': 'w1', 'done_at': (now - timedelta(days=3)).isoformat(), 'distance_km': 2.4, 'duration_s': 1800, 'avg_hr': 130, 'calories': 250, 'feel': 2, 'source': 'timer', 'notes': '12-3-30', 'session_key': 'tpl:12-3-30', 'activity': 'incline_walk', 'speed_kmh': 4.8, 'incline_pct': 12, 'elevation_m': 288, 'segments': None})
 
@@ -49,7 +52,7 @@ social = {
   'blocks': [], 'reports': [],
 }
 T = {**social, 'grants': [], 'feedback': [], 'workouts': workouts, 'sets': sets, 'custom_exercises': [], 'coach_plans': [], 'routines': [], 'run_profile': [], 'run_logs': runs, 'scheduled_pushes': [], 'push_subscriptions': []}
-writes, errors, rpcs = [], [], []
+writes, errors, rpcs, patches = [], [], [], []
 sess = {"access_token": "x.y.z", "token_type": "bearer", "expires_in": 3600, "expires_at": int(time.time()) + 3600, "refresh_token": "r",
         "user": {"id": "u1", "email": "test@example.com", "user_metadata": {}, "aud": "authenticated", "role": "authenticated"}}
 
@@ -83,6 +86,8 @@ def handle(route, req):
         rows = T.get(t, [])
         if t == 'social_profiles' and 'user_id=eq.' in url:
             rows = [r for r in rows if 'user_id=eq.' + r['user_id'] in url]
+        mid = re.search(r'[?&]id=eq\.([^&]+)', url)
+        if mid: rows = [r for r in rows if str(r.get('id')) == mid.group(1)]
         if 'vnd.pgrst.object' in (req.headers.get('accept') or ''):
             if not rows: return route.fulfill(status=406, body=json.dumps({'code': 'PGRST116', 'message': 'no rows'}), headers={'content-type': 'application/json'})
             return route.fulfill(status=200, body=json.dumps(rows[0]), headers={'content-type': 'application/json'})
@@ -94,6 +99,11 @@ def handle(route, req):
         return route.fulfill(status=200, body=json.dumps(rows[off:off + lim]), headers={'content-type': 'application/json'})
     body = req.post_data_json if req.post_data else None
     writes.append((meth, t))
+    if meth == 'PATCH':
+        mid = re.search(r'[?&]id=eq\.([^&]+)', url)
+        patches.append((t, mid.group(1) if mid else None, body))
+        for r in T.get(t, []):
+            if mid and str(r.get('id')) == mid.group(1): r.update(body or {})
     if meth == 'POST' and t == 'run_profile' and 'merge-duplicates' in (req.headers.get('prefer') or ''):
         T[t] = [{**(T[t][0] if T[t] else {}), **body}]
         return route.fulfill(status=201, body=json.dumps([T[t][0]]), headers={'content-type': 'application/json'})
@@ -389,6 +399,51 @@ with sync_playwright() as p:
     home = pg.locator('main').inner_text()
     check("Aujourd'hui" in home and 'Haut / bas 4 jours' in home, 'home shows the day and the programme')
     pg.screenshot(path=f'{SHOTS}/flow-home-programme.png', full_page=True)
+
+    # 1.32.0: run detail, Strava style: trace, splits per km, curves, zones, best efforts.
+    pg.goto(BASE + '/historique'); pg.wait_for_timeout(1200)
+    pg.get_by_role('button', name=re.compile('Sortie du soir')).first.click(); pg.wait_for_timeout(1200)
+    sheet = pg.locator('.wsheet')
+    txt = sheet.inner_text()
+    check(sheet.locator('.rd-map path').count() == 2, 'run detail: GPS trace drawn')
+    check(sheet.locator('.rd-splits > div:not(.rd-sh)').count() == 6, f'run detail: 6 splits per km ({sheet.locator(".rd-splits > div:not(.rd-sh)").count()})')
+    check(all(k in txt for k in ['Temps au km', 'Allure', 'Fréquence cardiaque', 'Zones de fréquence cardiaque', 'Altitude', 'Meilleurs efforts', 'Le coach']), 'run detail: all sections')
+    check('6:41' in txt and 'Record' in txt, 'run detail: first km pace and a best effort record')
+    check(sheet.locator('.rd-chart').count() == 3, 'run detail: pace, heart rate and altitude curves')
+    sw = pg.evaluate('document.querySelector(".wsheet").scrollWidth <= document.querySelector(".wsheet").clientWidth')
+    check(sw, 'run detail fits the sheet width')
+    pg.screenshot(path=f'{SHOTS}/flow-run-detail.png', full_page=False)
+    sheet.evaluate('e => e.scrollTo(0, 700)'); pg.wait_for_timeout(200); pg.screenshot(path=f'{SHOTS}/flow-run-detail-2.png')
+    sheet.evaluate('e => e.scrollTo(0, 1400)'); pg.wait_for_timeout(200); pg.screenshot(path=f'{SHOTS}/flow-run-detail-3.png')
+    sheet.evaluate('e => e.scrollTo(0, 2100)'); pg.wait_for_timeout(200); pg.screenshot(path=f'{SHOTS}/flow-run-detail-4.png')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.get_by_role('button', name=re.compile('Course 3')).first.click(); pg.wait_for_timeout(800)
+    check(pg.get_by_text('Tracé, temps au km et fréquence cardiaque').count() == 1, 'run without detail invites to re-import')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+
+    # 1.32.0: Strava archive with its .gpx files: a new run comes with its detail, an old one is completed.
+    gpx = open(os.path.join(os.path.dirname(__file__), 'fixtures', 'run.gpx')).read()
+    r8 = datetime.fromisoformat(runs[8]['done_at']).astimezone(timezone.utc)
+    newd = now - timedelta(days=2)
+    fmt = lambda d: d.strftime('%b %d, %Y, %I:%M:%S %p')
+    csv = 'Activity ID,Activity Date,Activity Name,Activity Type,Elapsed Time,Distance,Filename\n'
+    csv += f'1,"{fmt(newd)}",Footing GPX,Run,2146,5.2,activities/1.gpx\n2,"{fmt(r8)}",Course 8,Run,2960,8,activities/2.gpx\n3,"{fmt(newd - timedelta(days=1))}",Vélo,Ride,3600,30,activities/3.gpx\n'
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w') as z:
+        z.writestr('activities.csv', csv); z.writestr('activities/1.gpx', gpx); z.writestr('activities/2.gpx', gpx); z.writestr('activities/3.gpx', gpx)
+    n_runs = len(T['run_logs'])
+    pg.goto(BASE + '/reglages'); pg.wait_for_timeout(1200)
+    with pg.expect_file_chooser() as fc:
+        pg.get_by_role('button', name=re.compile('^Strava')).click()
+    fc.value.set_files(files=[{'name': 'export_strava.zip', 'mimeType': 'application/zip', 'buffer': buf.getvalue()}])
+    pg.wait_for_timeout(800)
+    if pg.get_by_role('button', name="J'accepte").count(): pg.get_by_role('button', name="J'accepte").click()
+    pg.wait_for_timeout(2500)
+    new = [r for r in T['run_logs'][n_runs:] if r.get('notes') == 'Footing GPX']
+    check(len(new) == 1 and new[0].get('stats', {}).get('km') and new[0].get('track', {}).get('lat'), 'strava zip: new run imported with trace and splits')
+    check(any(t == 'run_logs' and i == 'r8' and (b or {}).get('stats') for t, i, b in patches), 'strava zip: run already logged completed with its detail')
+    check(not any(r.get('notes') == 'Vélo' for r in T['run_logs']), 'strava zip: rides ignored')
+    check('complétée' in pg.locator('main').inner_text(), 'strava zip: status says a run was completed')
 
     # Sign-up form (logged out).
     lo = b.new_page(viewport={'width': 390, 'height': 844})

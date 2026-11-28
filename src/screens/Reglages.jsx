@@ -15,7 +15,7 @@ import { parseHevyCsv } from '../lib/csv.js';
 import { GlassHeader, Group, SettingRow } from '../components.jsx';
 import { fmtDay } from '../lib/stats.js';
 import { getTheme, setTheme } from '../theme.js';
-import { betaActive, redeemCode, ensureHealthConsent, hasHealthConsent, withdrawHealthConsent } from '../beta.js';
+import { betaActive, redeemCode, ensureHealthConsent, hadHealthConsent, withdrawHealthConsent } from '../beta.js';
 import { FeedbackSheet } from '../feedback.jsx';
 
 const plural = (n, w, f = 's') => `${n} ${w}${n > 1 ? f : ''}`;
@@ -46,7 +46,7 @@ function Main({ user }) {
   const [warm, setWarm] = useState(autoWarmup);
   const [lest, setLest] = useState(hasLest);
   const [theme, setThemeState] = useState(getTheme);
-  const [healthOk, setHealthOk] = useState(() => hasHealthConsent(user));
+  const [healthOk, setHealthOk] = useState(() => hadHealthConsent(user));
   const beta = data.access?.beta;
   const s = data.summary;
 
@@ -70,7 +70,7 @@ function Main({ user }) {
     session.cancel();
     supabase.auth.signOut();
   };
-  const added = (res, what) => `${plural(res.added, what)} ajouté${what === 'course' || what === 'séance' ? 'e' : ''}${res.added > 1 ? 's' : ''}${res.skipped ? `, ${res.skipped} déjà présente${res.skipped > 1 ? 's' : ''}` : ''}.`;
+  const added = (res, what) => `${plural(res.added, what)} ajouté${what === 'course' || what === 'séance' ? 'e' : ''}${res.added > 1 ? 's' : ''}${res.skipped ? `, ${res.skipped} déjà présente${res.skipped > 1 ? 's' : ''}` : ''}${res.enriched ? `, dont ${res.enriched} complétée${res.enriched > 1 ? 's' : ''} avec le tracé et les temps au km` : ''}.`;
 
   const onFile = async (e) => {
     const file = e.target.files?.[0];
@@ -98,9 +98,9 @@ function Main({ user }) {
     setBusy(true);
     setStatus('Lecture de l\'export Strava…');
     try {
-      const runs = await readStravaFile(file);
+      const runs = await readStravaFile(file, (k, n) => setStatus(`Lecture des courses… ${k} / ${n}`));
       if (!runs.length) throw new Error('Aucune course trouvée dans ce fichier.');
-      const res = await importRuns(runs, data.allLogs);
+      const res = await importRuns(runs, data.allLogs, (k, n) => setStatus(`Enregistrement… ${k} / ${n}`));
       await data.refresh();
       setStatus(added(res, 'course'));
     } catch (err) {
@@ -117,7 +117,7 @@ function Main({ user }) {
     setStatus('Lecture d\'Apple Santé…');
     try {
       const runs = await healthRuns(365);
-      const res = await importRuns(runs, data.allLogs);
+      const res = await importRuns(runs, data.allLogs, (k, n) => setStatus(`Enregistrement… ${k} / ${n}`));
       await data.refresh();
       setStatus(runs.length ? added(res, 'course') : 'Aucune course trouvée dans Apple Santé. Vérifie l\'accès dans Réglages › Santé › Accès aux données.');
     } catch (err) {

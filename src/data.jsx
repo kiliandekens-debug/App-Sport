@@ -8,6 +8,9 @@ import { WALKS } from './lib/treadmill.js';
 
 const DataCtx = createContext(null);
 
+// Every run column but `track` (the curves, loaded only when a run is opened).
+const RUN_COLS = 'id,user_id,done_at,session_key,kind,distance_km,duration_s,avg_hr,calories,feel,notes,source,created_at,splits,activity,speed_kmh,incline_pct,elevation_m,segments,stats';
+
 export function DataProvider({ children }) {
   const [raw, setRaw] = useState({ workouts: [], custom: [], plans: [], routines: [], runProfile: null, runLogs: [], superadmin: false, access: { beta: null, premium: false }, program: null });
   const [loading, setLoading] = useState(true);
@@ -21,7 +24,7 @@ export function DataProvider({ children }) {
         fetchAll('custom_exercises', '*', 'created_at'),
         fetchAll('coach_plans', '*', 'created_at'),
         fetchAll('routines', '*', 'position'),
-        fetchAll('run_logs', '*', 'done_at'),
+        fetchAll('run_logs', RUN_COLS, 'done_at'),
         supabase.from('run_profile').select('*').maybeSingle(),
         supabase.rpc('is_superadmin'),
         loadAccess().catch(() => ({ beta: null, premium: false })),
@@ -187,15 +190,35 @@ export async function deleteRunProfile() {
   if (error) throw error;
 }
 
-// Adds runs from Strava, skipping those already logged (same start within 3 minutes).
-export async function importRuns(runs, existing) {
-  const known = existing.map((l) => new Date(l.done_at).getTime());
-  const todo = runs.filter((r) => !known.some((t) => Math.abs(t - new Date(r.done_at).getTime()) < 3 * 60000));
-  for (let i = 0; i < todo.length; i += 200) {
-    const { error } = await supabase.from('run_logs').insert(todo.slice(i, i + 200));
+// Adds runs from Strava or Apple Health, skipping those already logged (same start within 3
+// minutes). A run already logged without its detail gets it (trace, splits, heart rate).
+export async function importRuns(runs, existing, onProgress) {
+  const same = (r) => existing.find((l) => Math.abs(new Date(l.done_at).getTime() - new Date(r.done_at).getTime()) < 3 * 60000);
+  const todo = runs.filter((r) => !same(r));
+  const fill = runs.map((r) => [r, same(r)]).filter(([r, l]) => l && r.stats && !l.stats);
+  const step = 20;
+  for (let i = 0; i < todo.length; i += step) {
+    const { error } = await supabase.from('run_logs').insert(todo.slice(i, i + step));
     if (error) throw error;
+    onProgress?.(Math.min(i + step, todo.length), todo.length + fill.length);
   }
-  return { added: todo.length, skipped: runs.length - todo.length };
+  for (let i = 0; i < fill.length; i++) {
+    const [r, l] = fill[i];
+    const patch = { stats: r.stats, track: r.track };
+    if (l.elevation_m == null && r.elevation_m != null) patch.elevation_m = r.elevation_m;
+    if (l.avg_hr == null && r.avg_hr != null) patch.avg_hr = r.avg_hr;
+    const { error } = await supabase.from('run_logs').update(patch).eq('id', l.id);
+    if (error) throw error;
+    onProgress?.(todo.length + i + 1, todo.length + fill.length);
+  }
+  return { added: todo.length, skipped: runs.length - todo.length, enriched: fill.length };
+}
+
+// The curves of one run (pace, heart rate, altitude, trace), or null.
+export async function loadTrack(id) {
+  const { data, error } = await supabase.from('run_logs').select('track').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data?.track || null;
 }
 
 // Last 3 weeks: links each run without a planned session to the one of the same day, and

@@ -43,6 +43,8 @@ export function parseStravaCsv(text) {
   const iMoving = one('moving time', 'durée de déplacement');
   const iHr = one('average heart rate', 'fréquence cardiaque moyenne');
   const iCal = one('calories');
+  const iFile = one('filename', 'nom du fichier', 'nom de fichier', 'fichier');
+  const iGain = one('elevation gain', 'dénivelé positif');
   if (iDate < 0 || iType < 0 || !dists.length) throw new Error('Ce fichier ne ressemble pas à un export Strava (activities.csv).');
 
   const out = [];
@@ -64,20 +66,45 @@ export function parseStravaCsv(text) {
       avg_hr: iHr >= 0 && num(r[iHr]) > 0 ? Math.round(num(r[iHr])) : null,
       calories: iCal >= 0 && num(r[iCal]) > 0 ? Math.round(num(r[iCal])) : null,
       notes: iName >= 0 ? String(r[iName] || '').slice(0, 200) || null : null,
+      elevation_m: iGain >= 0 && num(r[iGain]) > 0 ? Math.round(num(r[iGain])) : null,
       source: 'strava',
+      file: iFile >= 0 ? String(r[iFile] || '').trim() || null : null,
     });
   }
   return out;
 }
 
-// Accepts the whole Strava archive (.zip) or activities.csv alone.
-export async function readStravaFile(file) {
+// Accepts the whole Strava archive (.zip) or activities.csv alone. With the archive, each run
+// also gets its detail from its own file (activities/123.fit.gz, .gpx, .tcx): trace, splits,
+// heart rate, altitude.
+export async function readStravaFile(file, onProgress) {
+  const strip = (runs) => runs.map(({ file: _f, ...r }) => r);
   if (/\.zip$/i.test(file.name) || file.type.includes('zip')) {
     const { unzipSync, strFromU8 } = await import('fflate');
-    const files = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (f) => /(^|\/)activities\.csv$/i.test(f.name) });
-    const name = Object.keys(files)[0];
+    const zip = new Uint8Array(await file.arrayBuffer());
+    const csv = unzipSync(zip, { filter: (f) => /(^|\/)activities\.csv$/i.test(f.name) });
+    const name = Object.keys(csv)[0];
     if (!name) throw new Error('Pas de fichier activities.csv dans cette archive.');
-    return parseStravaCsv(strFromU8(files[name]));
+    const runs = parseStravaCsv(strFromU8(csv[name]));
+    const wanted = new Set(runs.map((r) => r.file).filter(Boolean));
+    const files = wanted.size ? unzipSync(zip, { filter: (f) => wanted.has(f.name) || [...wanted].some((w) => f.name.endsWith('/' + w)) }) : {};
+    const byName = new Map(Object.entries(files).map(([n, b]) => [[...wanted].find((w) => n === w || n.endsWith('/' + w)), [n, b]]));
+    const { pointsFromFile, buildTrack } = await import('./track.js');
+    let k = 0;
+    for (const r of runs) {
+      const f = r.file && byName.get(r.file);
+      onProgress?.(++k, runs.length);
+      if (!f) continue;
+      try {
+        const built = buildTrack(await pointsFromFile(f[0], f[1]), { distanceKm: r.distance_km });
+        if (!built) continue;
+        r.stats = built.stats;
+        r.track = built.track;
+        if (r.elevation_m == null && built.stats.gain != null) r.elevation_m = built.stats.gain;
+        if (r.avg_hr == null && built.stats.hr_avg != null) r.avg_hr = built.stats.hr_avg;
+      } catch { /* one unreadable file: the run is kept without its detail */ }
+    }
+    return strip(runs);
   }
-  return parseStravaCsv(await file.text());
+  return strip(parseStravaCsv(await file.text()));
 }
