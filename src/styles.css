@@ -782,3 +782,6 @@ html { scroll-padding-top: calc(70px + env(safe-area-inset-top)); }
 .zc0 { background: var(--z0); } .zc1 { background: var(--z1); } .zc2 { background: var(--z2); } .zc3 { background: var(--z3); } .zc4 { background: var(--z4); }
 .gi.c-rec { background: #FFC933; color: #2A1E00; }
 .tag.muted { background: var(--chip); color: var(--soft); }
+/* iOS: a date field keeps its intrinsic width and overflows the screen; align it like the other fields. */
+input.input[type='date'] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; line-height: 46px; text-align: left; }
+input.input[type='date']::-webkit-date-and-time-value { text-align: left; }

@@ -227,6 +227,7 @@ function Setup({ initial, onSave, onCancel, onStop, fit }) {
   const [refTime, setRefTime] = useState(initial ? hms(initial.ref_time_s) : auto ? hms(auto) : '');
   const [weekly, setWeekly] = useState(initial?.weekly_km != null ? String(initial.weekly_km) : fit?.startKm ? String(fit.startKm) : '');
   const [date, setDate] = useState(initial?.target_date || '');
+  const [raceName, setRaceName] = useState(initial?.target_name || '');
   const [reentry, setReentry] = useState(initial ? initial.reentry !== false : true);
   const [start, setStart] = useState(initial?.started_on ? String(initial.started_on).slice(0, 10) : today());
   // Fixed coach plan (written from the research) or the plan the coach builds week by week.
@@ -258,7 +259,7 @@ function Setup({ initial, onSave, onCancel, onStop, fit }) {
       const plan_kind = coachOk && kind === 'coach' ? 'coach' : null;
       // A new plan: the moved sessions of the old one no longer mean anything.
       const changed = !initial || initial.goal !== goal || (initial.plan_kind || null) !== plan_kind || initial.target_date !== (date || null) || String(initial.started_on).slice(0, 10) !== start || scheduleOf(initial).join() !== schedule.join();
-      await onSave({ goal, schedule, days_per_week: count, weekly_km: weekly === '' ? null : Number(String(weekly).replace(',', '.')) || 0, ref_distance_km: Number(refKm), ref_time_s: secs, target_date: date || null, started_on: start, reentry, plan_kind, ...(changed ? { moves: {} } : {}) });
+      await onSave({ goal, schedule, days_per_week: count, weekly_km: weekly === '' ? null : Number(String(weekly).replace(',', '.')) || 0, ref_distance_km: Number(refKm), ref_time_s: secs, target_date: date || null, target_name: date ? raceName.trim().slice(0, 60) || null : null, started_on: start, reentry, plan_kind, ...(changed ? { moves: {} } : {}) });
     } finally { setBusy(false); }
   };
 
@@ -321,11 +322,18 @@ function Setup({ initial, onSave, onCancel, onStop, fit }) {
     ));
   }
   if (step === 'race') {
-    return question('Une course prévue ?', 'Avec une date, le plan se termine le jour J, après quelques jours plus légers pour arriver frais.', (
+    const forme = goal === 'forme';
+    const dist = GOALS[goal]?.label || '';
+    return question(forme ? 'Une course prévue ?' : `Ta course objectif : ${dist.toLowerCase()}`,
+      forme ? 'Avec une date, le plan se termine le jour J, après quelques jours plus légers pour arriver frais.'
+        : `C'est la course de fin de plan, celle de ${dist.toLowerCase()} choisie à l'étape 1 : le plan s'arrête ce jour-là, après quelques jours plus légers pour arriver frais. Une autre course avant, un 5 km par exemple ? Tu l'ajouteras ensuite dans Mon plan › Courses de préparation.`, (
       <>
-        <input className="input" type="date" min={start || today()} value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date de la course" />
+        <label className="stack" style={{ gap: 6 }}><span className="glabel">Date de la course</span>
+          <input className="input" type="date" min={start || today()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
         {dateIssue && <span className="small" style={{ color: 'var(--danger)' }}>{dateIssue}</span>}
-        {!date && <button className="btn" onClick={() => { setDate(''); next(); }}>Pas de course prévue</button>}
+        <label className="stack" style={{ gap: 6 }}><span className="glabel">Nom de la course (facultatif)</span>
+          <input className="input" placeholder="Ex. 10 km de Louvain-la-Neuve" maxLength={60} value={raceName} onChange={(e) => setRaceName(e.target.value)} /></label>
+        {!date && <button className="btn" onClick={() => { setDate(''); setRaceName(''); next(); }}>Pas de course prévue</button>}
       </>
     ), !!date && !dateIssue);
   }
@@ -348,7 +356,7 @@ function Setup({ initial, onSave, onCancel, onStop, fit }) {
         <div className="list">
           <button style={PLAIN} onClick={() => edit('goal')}><span className="grow stack" style={{ gap: 1, textAlign: 'left' }}><span className="xs muted">Objectif</span><b>{GOAL_TEXT[goal]}</b></span><span className="xs" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>Modifier</span></button>
           <button style={PLAIN} onClick={() => edit('week')}><span className="grow stack" style={{ gap: 1, textAlign: 'left' }}><span className="xs muted">Ta semaine</span><b>{count} sorties, la longue le {DAYS[longDayOf(schedule)].toLowerCase()}</b></span><span className="xs" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>Modifier</span></button>
-          <button style={PLAIN} onClick={() => edit('race')}><span className="grow stack" style={{ gap: 1, textAlign: 'left' }}><span className="xs muted">Course</span><b>{date ? fmtDate(date) : 'Pas de date'}</b></span><span className="xs" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>Modifier</span></button>
+          <button style={PLAIN} onClick={() => edit('race')}><span className="grow stack" style={{ gap: 1, textAlign: 'left' }}><span className="xs muted">Course objectif</span><b>{date ? `${raceName.trim() || GOALS[goal]?.label}, ${fmtDate(date)}` : 'Pas de date'}</b></span><span className="xs" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>Modifier</span></button>
         </div>
 
         {coachOk && (

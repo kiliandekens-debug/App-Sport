@@ -310,7 +310,7 @@ function buildWeek(profile, w, total, adj, qualityCount, opts = {}) {
   for (let d = 0; d < 7; d++) {
     if (raceWeek && d === raceDay) {
       const t = raceTime(vdotOfProfile(profile), g.km) * adj.paceScale;
-      out.push({ d, kind: 'race', family: 'race', title: `Jour J : ${g.label}`, why: `Objectif estimé : ${hms(t)}. Pars légèrement plus lent que l'allure visée sur le premier kilomètre, puis cale-toi dessus. Accélère seulement dans le dernier quart.`,
+      out.push({ d, kind: 'race', family: 'race', title: `Jour J : ${profile.target_name || g.label}`, why: `Objectif estimé : ${hms(t)}. Pars légèrement plus lent que l'allure visée sur le premier kilomètre, puis cale-toi dessus. Accélère seulement dans le dernier quart.`,
         blocks: [B('warm', goal === 'marathon' || goal === 'semi' ? 10 : 15, p.easy), B('race', Math.round(t / 60), p.race)] });
       continue;
     }
@@ -448,7 +448,7 @@ function coachWeek(profile, w, total, adj, opts = {}) {
   const out = placed.map(({ r, d }) => {
     if (r.role === 'race') {
       const t = raceTime(vdotOfProfile(profile), g.km) * adj.paceScale;
-      return { d, kind: 'race', family: 'race', title: `Jour J : ${g.label}`, why: `Objectif estimé : ${hms(t)}. Pars légèrement plus lent que l'allure visée sur le premier kilomètre, puis cale-toi dessus. Accélère seulement dans le dernier quart.`,
+      return { d, kind: 'race', family: 'race', title: `Jour J : ${profile.target_name || g.label}`, why: `Objectif estimé : ${hms(t)}. Pars légèrement plus lent que l'allure visée sur le premier kilomètre, puis cale-toi dessus. Accélère seulement dans le dernier quart.`,
         blocks: [B('warm', goal === 'marathon' || goal === 'semi' ? 10 : 15, p.easy), B('race', Math.round(t / 60), p.race)] };
     }
     const hardIdx = r.blocks.map((b, i) => (hardBlock(b) ? i : -1)).filter((i) => i >= 0);

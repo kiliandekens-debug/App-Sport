@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.33.1', date: '2026-11-28', title: 'Course objectif plus claire',
+    items: [
+      'Plan de course, étape 3 : l\'écran dit qu\'il s\'agit de ta course objectif (le 10 km choisi à l\'étape 1) et te laisse lui donner un nom, repris sur la séance du jour J.',
+      'Le champ de date ne déborde plus de l\'écran sur iPhone.',
+    ],
+  },
+  {
     version: '1.33.0', date: '2026-11-28', title: 'Courses de préparation et reprise ajustée',
     items: [
       'Ajoute un 5 km, un 10 km ou un semi pendant ton plan (Course › Mon plan › Courses de préparation) : la course remplace la séance de ce jour-là, la veille devient un footing court et le lendemain une récupération.',
