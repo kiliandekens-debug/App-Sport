@@ -6,6 +6,14 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.33.0', date: '2026-11-28', title: 'Courses de préparation et reprise ajustée',
+    items: [
+      'Ajoute un 5 km, un 10 km ou un semi pendant ton plan (Course › Mon plan › Courses de préparation) : la course remplace la séance de ce jour-là, la veille devient un footing court et le lendemain une récupération.',
+      'Ton résultat sur la course met tes allures à jour.',
+      'Reprise après une pause : une séance ne descend plus sous ce que tu as couru ces deux dernières semaines (plus de sortie longue de 20 min après une sortie de 38 min).',
+    ],
+  },
+  {
     version: '1.32.0', date: '2026-11-28', title: 'Tes courses en détail',
     items: [
       'Nouvelle fiche course, comme sur Strava : le tracé, tes chiffres, le mot du coach, les temps au km, les courbes d\'allure, de fréquence cardiaque et d\'altitude.',

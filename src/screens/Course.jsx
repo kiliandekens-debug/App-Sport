@@ -142,6 +142,67 @@ const TAPIS_LINK = (
   </Link>
 );
 
+// Tune-up races inside the plan (a 5 km during a 10 km plan): the race takes the place of the
+// session of its day, the days around are adjusted (see withRaces() in running.js).
+const RACE_KM = [[5, '5 km'], [10, '10 km'], [21.0975, 'Semi'], [0, 'Autre']];
+function RacesCard({ profile, estimate, onSave }) {
+  const [form, setForm] = useState(null);
+  const races = [...(profile.races || [])].filter((r) => r.ymd >= today()).sort((a, b) => (a.ymd < b.ymd ? -1 : 1));
+  const kmOf = (f) => (f.km ? f.km : Number(String(f.other).replace(',', '.')));
+  const label = (km) => (km === 21.0975 ? 'semi' : km === 42.195 ? 'marathon' : `${String(Math.round(km * 100) / 100).replace('.', ',')} km`);
+  const when = (y) => new Date(`${y}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
+  const km = form ? kmOf(form) : 0;
+  const max = profile.target_date ? localYmd(new Date(new Date(`${profile.target_date}T12:00:00`).getTime() - 86400000)) : undefined;
+  const valid = form && form.ymd >= today() && (!max || form.ymd <= max) && km >= 1 && km <= 42.2 && !races.some((r) => r.ymd === form.ymd);
+  const save = () => {
+    const kept = (profile.races || []).filter((r) => r.ymd !== form.ymd);
+    onSave([...kept, { ymd: form.ymd, km, name: form.name.trim() || null }], 'Course ajoutée : le plan s\'adapte autour');
+    setForm(null);
+  };
+  return (
+    <section className="stack" style={{ gap: 10 }} aria-label="Courses de préparation">
+      <div className="between">
+        <h2 className="sec-title">Courses de préparation</h2>
+        {!form && <button className="text-btn" style={{ minHeight: 32, padding: 0 }} onClick={() => setForm({ ymd: '', km: 5, other: '', name: '' })}><Icon name="plus" size={16} />Ajouter</button>}
+      </div>
+      {!races.length && !form && <span className="xs muted" style={{ lineHeight: 1.45 }}>Un 5 km ou un 10 km avant ton objectif ? Ajoute-le : il remplace la séance de ce jour-là, la veille devient facile et le lendemain un footing de récupération.</span>}
+      {races.length > 0 && (
+        <div className="glist">
+          {races.map((r) => (
+            <div key={r.ymd} className="grow-row">
+              <span className="gi" style={{ background: 'color-mix(in srgb, var(--run-fill) 18%, var(--chip))', color: 'var(--run)' }}><Icon name="flag" size={16} /></span>
+              <span className="grow stack" style={{ gap: 1, minWidth: 0 }}>
+                <span className="gl ellipsis">{r.name || `Course : ${label(Number(r.km))}`}</span>
+                <span className="xs muted">{when(r.ymd)} · {label(Number(r.km))} · estimation {hms(estimate(Number(r.km)))}</span>
+              </span>
+              <button className="icon-btn" style={{ width: 36, height: 36 }} aria-label={`Retirer ${r.name || 'la course'} du ${when(r.ymd)}`} onClick={() => onSave((profile.races || []).filter((x) => x.ymd !== r.ymd), 'Course retirée')}><Icon name="trash" size={16} /></button>
+            </div>
+          ))}
+        </div>
+      )}
+      {form && (
+        <div className="card stack" style={{ gap: 12 }}>
+          <label className="stack" style={{ gap: 6 }}><span className="glabel">Date</span>
+            <input className="input" type="date" min={today()} max={max} value={form.ymd} onChange={(e) => setForm({ ...form, ymd: e.target.value })} /></label>
+          <div className="stack" style={{ gap: 6 }}><span className="glabel">Distance</span>
+            <div className="seg" role="group" aria-label="Distance" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+              {RACE_KM.map(([k, l]) => <button key={l} type="button" className={form.km === k ? 'on' : ''} aria-pressed={form.km === k} onClick={() => setForm({ ...form, km: k })}>{l}</button>)}
+            </div>
+            {form.km === 0 && <input className="input" inputMode="decimal" placeholder="Distance en km, ex. 8" aria-label="Distance en km" value={form.other} onChange={(e) => setForm({ ...form, other: e.target.value })} />}
+          </div>
+          <label className="stack" style={{ gap: 6 }}><span className="glabel">Nom (facultatif)</span>
+            <input className="input" placeholder="Ex. Jogging de Louvain-la-Neuve" maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          {km >= 1 && <span className="xs muted">Estimation aujourd'hui : {hms(estimate(km))}. La séance de ce jour-là est remplacée ; ton résultat mettra tes allures à jour.</span>}
+          <div className="grid2">
+            <button className="btn" onClick={() => setForm(null)}>Annuler</button>
+            <button className="btn primary" disabled={!valid} onClick={save}>Ajouter</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Choice({ on, title, detail, onClick }) {
   return (
     <button onClick={onClick} aria-pressed={on} style={{ textAlign: 'left', width: '100%', color: 'inherit', background: on ? 'var(--raised)' : 'transparent', border: 'none' }}>
@@ -758,7 +819,12 @@ export default function Course() {
             </div>
             {weekSessions.map((s) => <SessionRow key={s.key} s={s} active={next?.key === s.key} onPick={() => pick(s.key)} />)}
 
-            <section className="card stack" style={{ gap: 12, marginTop: 12 }} aria-label="Ton programme">
+            <div style={{ marginTop: 12 }}>
+              <RacesCard profile={profile} estimate={(k) => raceTime(paces.vdot, k) * plan.adj.paceScale}
+                onSave={async (races, msg) => { try { await saveRunProfile({ ...profile, races }); await data.refresh(); ui.notify(msg); } catch (e) { ui.notify(e.message || String(e)); } }} />
+            </div>
+
+            <section className="card stack" style={{ gap: 12 }} aria-label="Ton programme">
               <div className="between"><h2 className="label">Ton programme</h2><span className="xs muted">{plan.total} semaines</span></div>
               <div className="row" style={{ gap: 3 }} aria-hidden="true">
                 {plan.phases.map((ph) => <div key={ph.key} style={{ flexGrow: ph.weeks, flexBasis: 0, height: 8, borderRadius: 4, background: ph.key === plan.phase ? 'var(--accent)' : 'var(--chip)' }} />)}

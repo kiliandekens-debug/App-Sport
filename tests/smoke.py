@@ -293,6 +293,20 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Je vais mieux, reprendre le plan').click(); pg.wait_for_timeout(1200)
     check(not (T['run_profile'][-1].get('pauses') or []), 'pause ended')
 
+    # 1.33.0: a tune-up race inside the plan (5 km during a 10 km plan).
+    pg.get_by_role('tab', name='Mon plan').click(); pg.wait_for_timeout(400)
+    pg.locator('section[aria-label="Courses de préparation"]').get_by_role('button', name='Ajouter').first.click(); pg.wait_for_timeout(200)
+    rd = (now + timedelta(days=10)).astimezone().strftime('%Y-%m-%d')
+    pg.locator('input[type=date]').first.fill(rd)
+    pg.get_by_role('textbox', name=re.compile('Nom')).fill('Jogging test') if pg.get_by_role('textbox', name=re.compile('Nom')).count() else pg.get_by_placeholder('Ex. Jogging de Louvain-la-Neuve').fill('Jogging test')
+    pg.locator('section[aria-label="Courses de préparation"] .card').get_by_role('button', name='Ajouter').click(); pg.wait_for_timeout(1200)
+    races = T['run_profile'][-1].get('races') or []
+    check(len(races) == 1 and races[0]['km'] == 5 and races[0]['ymd'] == rd and races[0]['name'] == 'Jogging test', f'tune-up race saved ({races})')
+    pg.get_by_role('button', name=re.compile('Voir le plan complet')).click(); pg.wait_for_timeout(300)
+    body = pg.locator('main').inner_text()
+    check('Jogging test' in body and 'estimation' in body, 'tune-up race shown in the plan and in the list')
+    pg.screenshot(path=f'{SHOTS}/flow-course-race.png', full_page=True)
+
     # 1.30.0: the profile is the athlete's space; settings moved to Réglages (the gear).
     pg.goto(BASE + '/profil'); pg.wait_for_timeout(1200)
     check(pg.locator('.stat-grid .stat').count() == 4, 'profile shows the month figures')

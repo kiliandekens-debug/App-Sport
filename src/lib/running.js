@@ -589,6 +589,67 @@ export function adaptation(logs, planFor, missedRecent, fixed = false) {
   return res;
 }
 
+// Back from a break: a session never drops below what was actually run lately. The return
+// protocol divides the usual volume, but a 20-min "long run" five days after an easy 38-min
+// outing makes no sense. Only the easy parts are stretched; fast parts stay as they are.
+const STRETCH = new Set(['easy', 'steady', 'warm', 'cool', 'recovery']);
+function atLeast(s, target) {
+  const cur = totalMins(s.blocks);
+  if (!(target > cur + 1)) return s;
+  const flex = s.blocks.filter((b) => STRETCH.has(b.type)).reduce((a, b) => a + b.mins, 0);
+  if (!flex) return s;
+  const k = (flex + target - cur) / flex;
+  const blocks = s.blocks.map((b) => (STRETCH.has(b.type) ? { ...b, mins: Math.round(b.mins * k) } : b));
+  return { ...s, blocks, mins: Math.round(totalMins(blocks)), km: Math.round(kmOf(blocks) * 10) / 10, floored: true,
+    why: `${s.why} Durée calée sur ce que tu as couru ces deux dernières semaines : la reprise part de là.` };
+}
+
+// Tune-up races inside the plan (a 5 km during a 10 km plan): the race replaces the session of
+// its day; the day before and two days before turn easy, the day after is a recovery jog.
+const raceKm = (km) => (km === 21.0975 ? 'semi' : km === 42.195 ? 'marathon' : `${String(km).replace('.', ',')} km`);
+function withRaces(weeks, profile, p, paceScale = 1) {
+  const races = (profile.races || []).filter((r) => r?.ymd && Number(r.km) > 0);
+  if (!races.length) return weeks;
+  const startMonday = mondayOf(new Date(profile.started_on));
+  const shift = (ymdStr, n) => ymd(addDays(new Date(`${ymdStr}T12:00:00`), n));
+  return weeks.map((wk, w) => {
+    let out = wk;
+    for (const r of races) {
+      const date = new Date(`${r.ymd}T12:00:00`);
+      date.setHours(0, 0, 0, 0);
+      if (Math.floor((mondayOf(date) - startMonday) / (7 * DAY)) !== w) {
+        // Only the days around a race that falls in another week (Sunday race, Monday recovery).
+        out = out.map((s) => aroundRace(s, r, shift, p));
+        continue;
+      }
+      const km = Number(r.km);
+      const t = raceTime(p.vdot, km) * paceScale;
+      const blocks = [B('warm', 15, p.easy), B('race', Math.round((t / 60) * 10) / 10, t / km)];
+      const race = {
+        d: (date.getDay() + 6) % 7, kind: 'race', family: 'tuneup', tuneup: true,
+        title: r.name ? String(r.name).slice(0, 60) : `Course : ${raceKm(km)}`,
+        why: `Course de préparation. Estimation : ${hms(t)} (${mmss(t / km)} /km). Échauffe-toi 15 min, pars à cette allure et accélère seulement dans le dernier quart. Elle remplace la séance clé de ta semaine ; ton résultat mettra tes allures à jour.`,
+        blocks, key: `race-${r.ymd}`, week: w, date, ymd: r.ymd, phase: wk[0]?.phase, light: wk[0]?.light,
+        mins: Math.round(totalMins(blocks)), km: Math.round(kmOf(blocks) * 10) / 10,
+      };
+      out = [...out.filter((s) => s.ymd !== r.ymd).map((s) => aroundRace(s, r, shift, p)), race].sort((a, b) => a.date - b.date);
+    }
+    return out;
+  });
+}
+function aroundRace(s, r, shift, p) {
+  if (s.off || s.tuneup) return s;
+  if (s.ymd === shift(r.ymd, 1)) {
+    const blocks = [B('recovery', 25, p.recovery)];
+    return { ...s, kind: 'easy', family: 'easy', title: 'Lendemain de course : récupération', why: 'Footing très lent pour faire circuler le sang et relâcher les jambes. Pas d\'ambition aujourd\'hui.', blocks, mins: 25, km: Math.round(kmOf(blocks) * 10) / 10, aroundRace: true };
+  }
+  if ((s.ymd === shift(r.ymd, -1) || s.ymd === shift(r.ymd, -2)) && (s.kind === 'quality' || s.kind === 'long')) {
+    const blocks = [B('easy', 20, p.easy), R(4, B('stride', 1 / 3, p.rep), B('rest', 1, p.recovery))];
+    return { ...s, kind: 'easy', family: 'easy', title: 'Avant la course : footing court', why: 'Court et facile, avec quelques accélérations pour réveiller les jambes. Garde ta fraîcheur pour la course.', blocks, mins: Math.round(totalMins(blocks)), km: Math.round(kmOf(blocks) * 10) / 10, aroundRace: true };
+  }
+  return s;
+}
+
 export function buildPlan(profile, logs, workouts = [], now = new Date()) {
   const total = totalWeeks(profile);
   const done = new Map(logs.filter((l) => l.session_key).map((l) => [l.session_key, l]));
@@ -603,6 +664,8 @@ export function buildPlan(profile, logs, workouts = [], now = new Date()) {
   const anchor = reentry && reentry.start > startMonday ? reentry.start : startMonday;
   const returnWeek = reentry ? Math.floor((mondayOf(anchor) - startMonday) / (7 * 86400000)) : 0;
   const back = reentry ? addDays(startMonday, (returnWeek + reentry.easyWeeks) * 7) : null;
+  // Longest run of the last 14 days (minutes), the floor of the return weeks.
+  const recentMax = Math.max(0, ...logs.filter((l) => l.duration_s >= 600 && new Date(l.done_at) <= now && now - new Date(l.done_at) < 14 * DAY).map((l) => l.duration_s / 60));
   const backOnLabel = back ? `la semaine du ${back.getDate()} ${['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][back.getMonth()]}` : '';
   const flat = (adj) => {
     const qc = { n: 0 };
@@ -611,7 +674,9 @@ export function buildPlan(profile, logs, workouts = [], now = new Date()) {
       const k = w - returnWeek;
       const opts = reentry && k >= 0 && k < reentry.weeks.length
         ? { volMul: reentry.weeks[k], noQuality: k < reentry.easyWeeks, paceMul: levelBeforeBreak ? reentry.paceMul : 1, reentryWeek: k, easyWeeks: reentry.easyWeeks, backOn: backOnLabel } : {};
-      weeks.push(buildWeek(profile, w, total, adj, qc, opts));
+      let wk = buildWeek(profile, w, total, adj, qc, opts);
+      if (opts.volMul && recentMax >= 15) wk = wk.map((s) => (s.kind === 'long' ? atLeast(s, recentMax) : s.kind === 'easy' ? atLeast(s, Math.round(recentMax * 0.8)) : s));
+      weeks.push(wk);
     }
     return weeks;
   };
@@ -619,7 +684,7 @@ export function buildPlan(profile, logs, workouts = [], now = new Date()) {
   // Pauses (not 100 %, holidays) and sessions moved to another day.
   const over = (wks, adj0) => {
     const p0 = pacesOf(profile, adj0.paceScale);
-    return wks.map((wk) => wk.map((s) => overridden(s, profile, p0)).sort((a, b) => a.date - b.date));
+    return withRaces(wks.map((wk) => wk.map((s) => overridden(s, profile, p0)).sort((a, b) => a.date - b.date)), profile, p0, adj0.paceScale);
   };
   const base = over(flat({ paceScale: 1, volScale: 1 }), { paceScale: 1 });
   const missedRecent = base.flat().filter((s) => !s.off && !done.has(s.key) && s.ymd < todayStr && (now - s.date) < 14 * 86400000).length;
