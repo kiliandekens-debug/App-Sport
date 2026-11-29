@@ -14,7 +14,7 @@ import { fmtKg } from './lib/stats.js';
 import { watchWorkout, guidedRun, buildPlan, runVerdict, ymd } from './lib/running.js';
 import { saveRunLog } from './data.jsx';
 import { TEMPLATES, templateSession, summaryOf } from './lib/treadmill.js';
-import { buildTrack } from './lib/track.js';
+import { buildTrack, hrMaxOf } from './lib/track.js';
 import { hasHealthConsent } from './beta.js';
 
 const SEQ = 'app-sport-watch-seq';
@@ -43,8 +43,10 @@ function alternativesOf(data, name) {
 export function watchRuns(data) {
   if (!data?.runProfile) return [];
   const today = ymd(new Date());
+  // Max heart rate seen in the runs with a trace: the watch shows the zone (Z1…Z5) while running.
+  const hrMax = hrMaxOf(data.allLogs || data.runLogs || []);
   return buildPlan(data.runProfile, data.runLogs, data.workouts).weeks.flat()
-    .filter((x) => !x.done && !x.off && x.ymd >= today).slice(0, 7).map(guidedRun);
+    .filter((x) => !x.done && !x.off && x.ymd >= today).slice(0, 7).map((x) => ({ ...guidedRun(x), ...(hrMax ? { hrMax } : {}) }));
 }
 
 // Guided tapis sessions (12-3-30…), at the level reached, for the watch's Tapis card.

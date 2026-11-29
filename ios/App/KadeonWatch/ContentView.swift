@@ -132,6 +132,44 @@ struct HeartPill: View {
     }
 }
 
+/// Heart rate with its zone (Z1…Z5, coloured) when the max heart rate is known.
+struct ZoneHeart: View {
+    var bpm: Double
+    var hrMax: Double?
+    var size: CGFloat = 14
+
+    var body: some View {
+        let z = hrZone(bpm, max: hrMax)
+        HStack(spacing: 3) {
+            Image(systemName: bpm > 0 ? "heart.fill" : "heart.slash")
+                .foregroundStyle(bpm > 0 ? Color.red : Color.secondary)
+            Text(bpm > 0 ? "\(Int(bpm))" : "--")
+                .monospacedDigit()
+            if let z {
+                Text("Z\(z)")
+                    .font(.system(size: size - 1, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 4)
+                    .background(Capsule().fill(zoneColor(z)))
+            }
+        }
+        .font(.system(size: size, weight: .semibold, design: .rounded))
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(bpm > 0 ? "Fréquence cardiaque \(Int(bpm))\(z.map { ", zone \($0)" } ?? "")" : "Fréquence cardiaque indisponible")
+    }
+}
+
+func zoneColor(_ z: Int) -> Color {
+    switch z {
+    case 1: return Color(white: 0.75)
+    case 2: return Color(red: 0.35, green: 0.7, blue: 1.0)
+    case 3: return Color(red: 0.2, green: 0.82, blue: 0.4)
+    case 4: return Color(red: 1.0, green: 0.62, blue: 0.2)
+    default: return Color(red: 1.0, green: 0.3, blue: 0.3)
+    }
+}
+
 /// Round grey chip button, or coloured when prominent.
 struct ChipStyle: ButtonStyle {
     var fill: Color = chip
@@ -1040,13 +1078,20 @@ struct RunMetrics: View {
             HStack(alignment: .firstTextBaseline) {
                 Image(systemName: "stopwatch")
                     .font(.system(size: 14, weight: .semibold))
-                Text("\(mmss(Int(r.stepLeft.rounded(.up)))) restantes")
+                Text(mmss(Int(r.stepLeft.rounded(.up))))
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityLabel("\(mmss(Int(r.stepLeft.rounded(.up)))) restantes")
+                Spacer(minLength: 2)
+                Text("\(fmtKm(r.meters)) km")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 2)
-                HeartPill(size: 14, live: r.heartRate)
+                ZoneHeart(bpm: r.heartRate, hrMax: r.run?.hrMax ?? store.runs.first?.hrMax, size: 14)
             }
             .padding(.top, 3)
         }
@@ -1112,6 +1157,13 @@ struct RunMetrics: View {
                 Text("bpm")
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
+                if let z = hrZone(r.heartRate, max: store.runs.first?.hrMax) {
+                    Text("Zone \(z)")
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 5)
+                        .background(Capsule().fill(zoneColor(z)))
+                }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(r.heartRate > 0 ? "Fréquence cardiaque \(Int(r.heartRate))" : "Fréquence cardiaque indisponible")
