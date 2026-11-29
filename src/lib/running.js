@@ -174,6 +174,7 @@ function qualityFor(goal, phase, q, slot, p, lighter) {
 
 /* ---------- Plan ---------- */
 const mondayOf = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 export const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -495,7 +496,10 @@ export function runAfter(session, log, next) {
   if (!session || !log?.distance_km || !log.duration_s) return null;
   const pace = log.duration_s / Number(log.distance_km);
   const plannedPace = session.km ? (session.mins * 60) / session.km : null;
-  const nextLine = next ? `Prochaine : ${next.title.toLowerCase()}, ${next.ymd === ymd(new Date()) ? 'aujourd\'hui' : DAY_SHORT[(next.date.getDay() + 6) % 7]}.` : 'Plan terminé : bravo.';
+  // Beyond the coming week, the day alone is ambiguous: the date is added (« lun. 15 décembre »).
+  const far = next && next.date - new Date() > 6 * 86400000;
+  const nextDay = next && (next.ymd === ymd(new Date()) ? 'aujourd\'hui' : `${DAY_SHORT[(next.date.getDay() + 6) % 7]}${far ? ` ${next.date.getDate()} ${MONTHS_FR[next.date.getMonth()]}` : ''}`);
+  const nextLine = next ? `Prochaine : ${next.title.toLowerCase()}, ${nextDay}.`.replace(/\.\.$/, '.') : 'Plan terminé : bravo.';
   if (log.splits?.matched && log.splits.total > 1) {
     const ok = log.splits.ok === log.splits.total;
     return { text: ok ? `Allure tenue sur toutes les fractions.` : log.splits.text, next: ok ? nextLine : `${log.splits.slow > log.splits.fast ? 'Pars un peu moins vite sur la première fraction.' : 'Reste dans la plage : plus vite ne fait pas progresser plus.'} ${nextLine}` };
@@ -562,7 +566,7 @@ export function adaptation(logs, planFor, missedRecent, fixed = false) {
   const paceTrend = ratios.length >= 3;
   const feelTrend = feels.length >= 2;
   if ((paceTrend && r > 1.04) || (feelTrend && feel >= 4.3)) {
-    Object.assign(res, { paceScale: 1.03, volScale: 0.9, level: 'easier', message: feel >= 4.3 ? 'Tes dernières sorties étaient dures. Je ralentis les allures de 3 % et je réduis le volume de 10 % : mieux vaut un cran en dessous que la blessure.' : 'Tu cours plus lentement que prévu. Je ralentis un peu les allures et je réduis le volume de 10 %.' });
+    Object.assign(res, { paceScale: 1.03, volScale: 0.9, level: 'easier', message: feelTrend && feel >= 4.3 ? 'Tes dernières sorties étaient dures. Je ralentis les allures de 3 % et je réduis le volume de 10 % : mieux vaut un cran en dessous que la blessure.' : 'Tu cours plus lentement que prévu. Je ralentis un peu les allures et je réduis le volume de 10 %.' });
   } else if (paceTrend && r < 0.97 && feel <= 2.5) {
     Object.assign(res, { paceScale: 0.98, volScale: 1.05, level: 'harder', message: 'Tes sorties passent facilement. J\'accélère les allures de 2 % et j\'ajoute 5 % de volume.' });
   } else if (paceTrend && r < 0.95) {
