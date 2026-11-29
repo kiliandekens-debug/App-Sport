@@ -1055,3 +1055,14 @@ export function runVerdict(session, intervals) {
   }
   return v;
 }
+
+// A race of the plan (tune-up or the goal) run in the last 3 days with no result logged: the
+// app asks for the time, so the paces follow the real level even without the watch.
+export function raceToLog(plan, profile, now = new Date()) {
+  if (!plan) return null;
+  const todayStr = ymd(now);
+  const s = plan.weeks.flat().filter((x) => (x.tuneup || x.kind === 'race') && !x.done && x.ymd < todayStr && now - x.date < 3.5 * DAY).pop();
+  if (!s) return null;
+  const km = s.tuneup ? Number((profile.races || []).find((r) => r.ymd === s.ymd)?.km) : GOALS[profile.goal]?.km;
+  return km > 0 ? { session: s, km } : null;
+}

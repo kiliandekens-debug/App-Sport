@@ -10,7 +10,7 @@ import { routineFromHistory, nextSession } from '../lib/routines.js';
 import { isWalk } from '../lib/treadmill.js';
 import { Icon, ExerciseImage, GlassHeader, SectionHead, StatGrid, Shortcut } from '../components.jsx';
 import { KMark } from '../brand.jsx';
-import { buildPlan, segments, intensityOf, mainType, mmss, TYPE_LABEL, structureText } from '../lib/running.js';
+import { buildPlan, segments, intensityOf, mainType, mmss, TYPE_LABEL, structureText, raceToLog } from '../lib/running.js';
 import { DayDetail, WorkoutSheet, RunSheet, dayInfo } from '../day.jsx';
 
 // "aujourd'hui", "hier", "il y a 3 jours", then the date.
@@ -31,6 +31,7 @@ export default function Accueil({ user }) {
   const [busy, setBusy] = useState(false);
   const today = new Date();
   const run = data.runProfile ? buildPlan(data.runProfile, data.runLogs, data.workouts) : null;
+  const toLog = run ? raceToLog(run, data.runProfile) : null;
 
   // With a programme: today's session; else the least recently done routine.
   const { routines, next, program } = nextSession(data);
@@ -148,6 +149,17 @@ export default function Accueil({ user }) {
               <div className="row"><button className="btn" onClick={data.closeBetaNotice}>OK</button></div>
             </div>
           </div>
+        )}
+
+        {toLog && (
+          <button className="notice" style={{ width: '100%', textAlign: 'left', border: 'none', color: 'inherit', cursor: 'pointer' }} onClick={() => nav('/course', { state: { pick: toLog.session.key } })}>
+            <Icon name="trophy" size={18} />
+            <span className="grow stack" style={{ gap: 4 }}>
+              <span className="notice-t">{toLog.session.title} : quel temps ?</span>
+              <span className="small muted" style={{ lineHeight: 1.45 }}>Aucune course enregistrée ce jour-là. Note ton temps pour que le plan recale tes allures.</span>
+            </span>
+            <Icon name="chevron" size={16} />
+          </button>
         )}
 
         {session.active ? (

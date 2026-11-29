@@ -9,7 +9,7 @@ import { isNative } from '../native.js';
 import { sendRunToWatch } from '../watch.js';
 import { ShareSheet } from '../social.jsx';
 import { hasFriends } from '../social.js';
-import { GOALS, DAYS, DAY_SHORT, SLOT, PHASES, buildPlan, appleSteps, sessionSteps, autoSchedule, segments, intensityOf, mmss, hms, parseDuration, TYPE_LABEL, paceRange, pacesOf, goalPrediction, betterLevel, runStats, scheduleOf, scheduleIssues, raceTime, vdotOfProfile, fitnessFromHistory, monthlyKm, COACH_GOALS, coachRuns, PAUSES, runAfter } from '../lib/running.js';
+import { GOALS, DAYS, DAY_SHORT, SLOT, PHASES, buildPlan, appleSteps, sessionSteps, autoSchedule, segments, intensityOf, mmss, hms, parseDuration, TYPE_LABEL, paceRange, pacesOf, goalPrediction, betterLevel, runStats, scheduleOf, scheduleIssues, raceTime, vdotOfProfile, fitnessFromHistory, monthlyKm, COACH_GOALS, coachRuns, PAUSES, runAfter, raceToLog } from '../lib/running.js';
 
 const FILL = { warm: 'var(--z0)', cool: 'var(--z0)', rest: 'var(--z0)', recovery: 'var(--z0)', easy: 'var(--z1)', steady: 'var(--z1)', race: 'var(--z2)', tempo: 'var(--z3)', fast: 'var(--z4)', rep: 'var(--z4)', hill: 'var(--z4)', stride: 'var(--z4)' };
 const localYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -554,6 +554,7 @@ export default function Course() {
   const notStarted = !!firstSession && firstSession.ymd > today();
   const next = all.find((x) => x.key === picked && !x.done) || plan.next;
   const isPicked = next && plan.next && next.key !== plan.next.key;
+  const toLog = raceToLog(plan, profile);
   const paces = pacesOf(profile, plan.adj.paceScale);
   const stats = runStats(data.runLogs);
   const better = betterLevel(profile, data.runLogs);
@@ -653,6 +654,15 @@ export default function Course() {
           <div className="card stack" style={{ gap: 6 }}>
             <span style={{ fontWeight: 650 }}>Ton programme commence le {new Date(`${String(profile.started_on).slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
             <span className="small muted" style={{ lineHeight: 1.45 }}>D'ici là : footing facile si tu veux, 30 min maximum.</span>
+          </div>
+        )}
+
+        {!draft && tab === 'seance' && toLog && (
+          <div className="card stack" style={{ gap: 8 }} aria-label="Résultat de ta course">
+            <span className="xs muted" style={{ fontWeight: 600 }}>{toLog.session.title}, {new Date(`${toLog.session.ymd}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+            <span style={{ fontWeight: 650 }}>Quel temps as-tu fait ?</span>
+            <span className="small muted" style={{ lineHeight: 1.45 }}>Aucune course n'est enregistrée ce jour-là. Note ton temps : le plan recale tes allures sur ton vrai niveau.</span>
+            <button className="btn primary" onClick={() => { setPicked(toLog.session.key); setDraftNote(null); setDraft({ ...empty(), distance: String(Math.round(toLog.km * 100) / 100).replace('.', ','), when: `${toLog.session.ymd}T10:00` }); window.scrollTo(0, 0); }}><Icon name="edit" size={16} />Saisir mon temps</button>
           </div>
         )}
 
