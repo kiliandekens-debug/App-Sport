@@ -167,6 +167,7 @@ export function RunDetail({ l, data }) {
     return tot ? { shares: secs.map((s) => s / tot), ranges: [`> ${mmss(cut[0])}`, `${mmss(cut[1])}–${mmss(cut[0])}`, `${mmss(cut[2])}–${mmss(cut[1])}`, `${mmss(cut[3])}–${mmss(cut[2])}`, `< ${mmss(cut[3])}`] } : null;
   })();
   const efforts = EFFORTS.filter(([m]) => st?.best?.[String(m)]);
+  const gainM = l.elevation_m != null ? Math.round(l.elevation_m) : st?.gain ?? null;
 
   return (
     <>
@@ -175,7 +176,7 @@ export function RunDetail({ l, data }) {
         { icon: 'flag', kind: 'run', value: fmtKg(km), unit: 'km', label: 'Distance' },
         { icon: 'run', kind: 'run', value: km ? mmss(moving / km) : '–', unit: '/km', label: 'Allure moy.' },
         { icon: 'clock', value: hms(moving), label: 'Durée' },
-        { icon: 'hill', value: l.elevation_m != null ? Math.round(l.elevation_m) : st?.gain ?? '–', unit: 'm', label: 'Dénivelé +' },
+        { icon: 'hill', value: gainM ?? '–', unit: gainM != null ? 'm' : '', label: 'Dénivelé +' },
         { icon: 'flame', value: l.calories ?? '–', unit: l.calories ? 'kcal' : '', label: 'Calories' },
         { icon: 'heart', value: l.avg_hr ?? st?.hr_avg ?? '–', unit: (l.avg_hr ?? st?.hr_avg) ? 'bpm' : '', label: 'FC moy.' },
       ]} />
