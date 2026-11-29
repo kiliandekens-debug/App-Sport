@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.34.1', date: '2026-11-29', title: 'Petit correctif',
+    items: [
+      'Plan de course qui traverse le passage à l\'heure d\'été (fin mars) : le jour J et les courses de préparation tombent maintenant dans la bonne semaine (ils pouvaient arriver une semaine trop tôt).',
+      'Fiche d\'une course sans dénivelé connu : la case affiche « – » au lieu de « – m ».',
+    ],
+  },
+  {
     version: '1.34.0', date: '2026-11-28', title: 'Le tracé vient de ta montre',
     items: [
       'Course lancée avec Kadence sur l\'Apple Watch : la montre envoie son tracé (position, altitude, fréquence cardiaque) avec la course. Carte, temps au km et courbes s\'affichent sans Strava.',
