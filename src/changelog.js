@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.36.0', date: '2026-11-29', title: 'Tes parcours habituels',
+    items: [
+      'Fiche d\'une course : la section « Ce parcours » retrouve tes autres sorties sur le même tracé (même boucle, même sens), avec leur temps, leur allure et ton classement. Ta meilleure est marquée.',
+    ],
+  },
+  {
     version: '1.35.0', date: '2026-11-29', title: 'Records course et allure ajustée',
     items: [
       'Progrès › Records course : ton meilleur temps sur 400 m, 1 km, 1 mile, 5 km, 10 km… avec la date. Touche une ligne pour ouvrir la course.',
