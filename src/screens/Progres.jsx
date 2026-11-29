@@ -8,6 +8,23 @@ import { muscleLoad, GROUPS, REGIONS } from '../lib/anatomy.js';
 import { BodyMap } from '../analysis.jsx';
 import { nSets } from '../lib/analysis.js';
 import { weeklyFacts } from '../lib/coach.js';
+import { EFFORTS } from '../lib/track.js';
+import { hms, mmss } from '../lib/running.js';
+import { RunSheet } from '../day.jsx';
+
+// Best time on each distance over every run with a trace (the « meilleurs efforts » of each
+// run detail, run_logs.stats.best), with the run it comes from.
+function runRecords(logs) {
+  const runs = logs.filter((l) => !['walk', 'incline_walk', 'treadmill'].includes(l.activity) && l.stats?.best);
+  return EFFORTS.map(([m, label]) => {
+    let best = null;
+    for (const l of runs) {
+      const t = Number(l.stats.best[String(m)]);
+      if (t > 0 && (!best || t < best.t)) best = { t, l };
+    }
+    return best && { m, label, ...best };
+  }).filter(Boolean);
+}
 
 const METRICS = [
   ['e1rm', '1RM estimé', (v) => `${fmtKg(Math.round(v * 2) / 2)} kg`],
@@ -56,6 +73,8 @@ export default function Progres() {
   const records = allBest.slice(0, allRecords ? 30 : 3);
   const pct = values.length && values[0] ? Math.round(((values[values.length - 1] - values[0]) / values[0]) * 100) : 0;
   const [sel, setSel] = useState(null);
+  const runRec = runRecords(data.runLogs || []);
+  const [runOpen, setRunOpen] = useState(null);
 
   // Last 7 days: sessions, tonnage, km, and the muscles they reached.
   const since = Date.now() - 7 * 86400000;
@@ -171,6 +190,23 @@ export default function Progres() {
           )}
         </div>
       )}
+      {!!runRec.length && (
+        <div className="section">
+          <h2 className="sec-title">Records course</h2>
+          <div className="list">
+            {runRec.map((r) => (
+              <button key={r.m} style={{ background: 'none', border: 'none', borderBottom: '1px solid var(--line)', color: 'inherit', textAlign: 'left', width: '100%', cursor: 'pointer' }} onClick={() => setRunOpen(r.l.id)} aria-label={`${r.label} : ${hms(r.t)}, le ${fmtDay(new Date(r.l.done_at))}. Ouvrir la course`}>
+                <span style={{ fontSize: 15 }} className="grow">{r.label}</span>
+                <span className="stack" style={{ gap: 0, alignItems: 'flex-end' }}>
+                  <span className="display" style={{ fontWeight: 600 }}>{hms(r.t)}{r.m >= 1000 ? <span className="xs muted" style={{ fontWeight: 500 }}> · {mmss(r.t / (r.m / 1000))} /km</span> : null}</span>
+                  <span className="xs muted">{fmtDay(new Date(r.l.done_at))} {new Date(r.l.done_at).getFullYear()}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {runOpen && <RunSheet id={runOpen} onClose={() => setRunOpen(null)} />}
       {s.sessions > 0 && (
         <div className="section">
           <h2 className="sec-title">Depuis le début</h2>
