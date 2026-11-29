@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { readRunScreenshot, parseRunText } from '../lib/runocr.js';
-import { useData, saveRunProfile, saveRunLog, deleteRunLog, deleteRunProfile } from '../data.jsx';
+import { useData, saveRunProfile, saveRunLog, deleteRunLog, deleteRunProfile, shoeKm, addShoe, setDefaultShoe, retireShoe } from '../data.jsx';
 import { useUi } from '../ui.jsx';
 import { Icon, Bars, GlassHeader } from '../components.jsx';
 import { fmtDay } from '../lib/stats.js';
@@ -141,6 +141,76 @@ const TAPIS_LINK = (
     <Icon name="chevron" size={16} />
   </Link>
 );
+
+// Running shoes: km per pair (km already done + runs tied to it), the default pair gets the new
+// runs (trigger in the database), a warning from 90 % of the pair's life.
+function ShoesCard({ data, ui }) {
+  const [form, setForm] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const active = data.shoes.filter((x) => !x.retired_at);
+  const run = async (fn, msg) => {
+    setBusy(true);
+    try { await fn(); await data.refresh(); ui.notify(msg); } catch (e) { ui.notify(e.message || String(e)); } finally { setBusy(false); }
+  };
+  const n = (v) => Number(String(v).replace(',', '.'));
+  const valid = form && form.name.trim() && n(form.start || 0) >= 0 && n(form.max) >= 100 && n(form.max) <= 3000;
+  const save = () => run(() => addShoe({ name: form.name.trim().slice(0, 60), start_km: n(form.start || 0), max_km: n(form.max), is_default: !active.length || form.def }), 'Chaussures ajoutées').then(() => setForm(null));
+  const retire = async (x) => {
+    if (await ui.confirm({ title: `Retirer « ${x.name} » ?`, message: 'Les courses déjà faites avec gardent leur paire. Les nouvelles n\'y seront plus liées.', ok: 'Retirer' })) run(() => retireShoe(x.id), 'Chaussures retirées');
+  };
+  return (
+    <section className="stack" style={{ gap: 10 }} aria-label="Mes chaussures">
+      <div className="between">
+        <h2 className="sec-title">Mes chaussures</h2>
+        {!form && <button className="text-btn" style={{ minHeight: 32, padding: 0 }} onClick={() => setForm({ name: '', start: '', max: '700', def: true })}><Icon name="plus" size={16} />Ajouter</button>}
+      </div>
+      {!active.length && !form && <span className="xs muted" style={{ lineHeight: 1.45 }}>Ajoute ta paire : chaque nouvelle course s'y ajoute et l'app te prévient quand il est temps d'en changer (souvent entre 600 et 800 km).</span>}
+      {active.length > 0 && (
+        <div className="glist">
+          {active.map((x) => {
+            const km = shoeKm(x, data.allLogs);
+            const r = km / Number(x.max_km);
+            return (
+              <div key={x.id} className="grow-row" style={{ alignItems: 'flex-start' }}>
+                <span className="gi" style={{ background: 'color-mix(in srgb, var(--run-fill) 18%, var(--chip))', color: r >= 0.9 ? 'var(--danger)' : 'var(--run)' }}><Icon name="run" size={16} /></span>
+                <span className="grow stack" style={{ gap: 4, minWidth: 0 }}>
+                  <span className="row" style={{ gap: 6 }}><span className="gl ellipsis">{x.name}</span>{x.is_default && <span className="tag muted">Par défaut</span>}</span>
+                  <span className="xs muted">{Math.round(km)} km sur {Math.round(Number(x.max_km))}{r >= 1 ? ' : à changer' : r >= 0.9 ? ' : à changer bientôt' : ''}</span>
+                  <span role="progressbar" aria-label={`Usure de ${x.name}`} aria-valuenow={Math.round(Math.min(1, r) * 100)} aria-valuemin={0} aria-valuemax={100} style={{ height: 6, borderRadius: 3, background: 'var(--chip)', overflow: 'hidden' }}>
+                    <i style={{ display: 'block', height: '100%', width: `${Math.min(100, r * 100)}%`, background: r >= 0.9 ? 'var(--danger)' : 'var(--run)' }} />
+                  </span>
+                  <span className="row" style={{ gap: 14 }}>
+                    {!x.is_default && <button className="text-btn" style={{ minHeight: 32, padding: 0, fontSize: 14 }} disabled={busy} onClick={() => run(() => setDefaultShoe(x.id), 'Paire par défaut changée')}>Par défaut</button>}
+                    <button className="text-btn" style={{ minHeight: 32, padding: 0, fontSize: 14, color: 'var(--muted)' }} disabled={busy} onClick={() => retire(x)}>Retirer</button>
+                  </span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {form && (
+        <div className="card stack" style={{ gap: 12 }}>
+          <label className="stack" style={{ gap: 6 }}><span className="glabel">Nom</span>
+            <input className="input" placeholder="Ex. Pegasus 41" maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <div className="grid2">
+            <label className="stack" style={{ gap: 6 }}><span className="glabel">Km déjà faits</span>
+              <input className="input" inputMode="decimal" placeholder="0" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} /></label>
+            <label className="stack" style={{ gap: 6 }}><span className="glabel">À changer vers (km)</span>
+              <input className="input" inputMode="numeric" value={form.max} onChange={(e) => setForm({ ...form, max: e.target.value })} /></label>
+          </div>
+          {active.length > 0 && (
+            <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={form.def} onChange={(e) => setForm({ ...form, def: e.target.checked })} /><span className="small">Paire par défaut pour les nouvelles courses</span></label>
+          )}
+          <div className="grid2">
+            <button className="btn" onClick={() => setForm(null)}>Annuler</button>
+            <button className="btn primary" disabled={!valid || busy} onClick={save}>Ajouter</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
 
 // Tune-up races inside the plan (a 5 km during a 10 km plan): the race takes the place of the
 // session of its day, the days around are adjusted (see withRaces() in running.js).
@@ -905,6 +975,7 @@ export default function Course() {
         {!draft && tab === 'suivi' && (
           <>
             {fit.runs > 0 && <HistoryCard logs={data.runLogs} fit={fit} />}
+            <ShoesCard data={data} ui={ui} />
 
             {stats.count > 0 && (
               <section className="card stack" style={{ gap: 12 }} aria-label="Ton suivi">

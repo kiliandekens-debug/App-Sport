@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { exLabel } from './lib/exercises.js';
 import { useModal } from './modal.js';
-import { useData, deleteWorkout, renameWorkout, deleteRunLog } from './data.jsx';
+import { useData, deleteWorkout, renameWorkout, deleteRunLog, setRunShoe } from './data.jsx';
 import { useUi } from './ui.jsx';
 import { Icon, ExerciseImage, StatGrid } from './components.jsx';
 import { SessionAnalysis } from './analysis.jsx';
@@ -316,6 +316,16 @@ export function RunSheet({ id, onClose }) {
         ) : <RunDetail l={l} data={data} />}
         {v && <span className="small muted" style={{ lineHeight: 1.45 }}>À ce niveau, temps équivalents : 5 km en {hms(raceTime(v, 5))}, 10 km en {hms(raceTime(v, 10))}, semi en {hms(raceTime(v, 21.0975))}. Valable si la course était faite à fond ; pour un footing, ton vrai niveau est plus haut.</span>}
         <span className="xs muted">{l.source === 'strava' ? 'Importée de Strava' : l.source === 'screenshot' ? 'Lue sur une capture' : l.source === 'watch' ? 'Enregistrée avec l\'Apple Watch' : l.source === 'timer' ? 'Enregistrée avec le minuteur' : l.source === 'apple-health' ? 'Importée d\'Apple Santé' : 'Saisie à la main'}{walk && l.activity ? `, ${ACTIVITY_LOW[l.activity]}` : ''}{l.feel ? `, ressenti ${l.feel}/5` : ''}</span>
+        {!walk && data.shoes.length > 0 && (
+          <label className="rest-row">
+            <Icon name="run" size={16} />
+            <span>Chaussures</span>
+            <select aria-label="Chaussures de cette course" value={l.shoe_id || ''} onChange={async (e) => { try { await setRunShoe(l.id, e.target.value); await data.refresh(); ui.notify('Chaussures changées'); } catch (err) { ui.notify(err.message || String(err)); } }}>
+              <option value="">Aucune</option>
+              {data.shoes.filter((x) => !x.retired_at || x.id === l.shoe_id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+        )}
         <button className="btn" onClick={() => setShare(true)}><Icon name="users" size={16} />Partager avec mes amis</button>
         <button className="btn" style={{ color: 'var(--danger)', background: 'var(--danger-bg)' }} onClick={remove}><Icon name="trash" size={16} />Supprimer</button>
       </div>

@@ -53,7 +53,7 @@ social = {
   'comments': [{'id': 'c1', 'post_id': 'p1', 'user_id': 'f1', 'body': 'Dernier effort à fond', 'created_at': now.isoformat()}],
   'blocks': [], 'reports': [],
 }
-T = {**social, 'grants': [], 'feedback': [], 'workouts': workouts, 'sets': sets, 'custom_exercises': [], 'coach_plans': [], 'routines': [], 'run_profile': [], 'run_logs': runs, 'scheduled_pushes': [], 'push_subscriptions': []}
+T = {**social, 'grants': [], 'feedback': [], 'workouts': workouts, 'sets': sets, 'custom_exercises': [], 'coach_plans': [], 'routines': [], 'run_profile': [], 'run_logs': runs, 'scheduled_pushes': [], 'push_subscriptions': [], 'shoes': []}
 writes, errors, rpcs, patches = [], [], [], []
 sess = {"access_token": "x.y.z", "token_type": "bearer", "expires_in": 3600, "expires_at": int(time.time()) + 3600, "refresh_token": "r",
         "user": {"id": "u1", "email": "test@example.com", "user_metadata": {}, "aud": "authenticated", "role": "authenticated"}}
@@ -340,6 +340,26 @@ with sync_playwright() as p:
     check(len(new) == 1 and new[0].get('session_key') == f'race-{yd}' and str(new[0].get('done_at', ''))[:10] in (yd, (now - timedelta(days=2)).strftime('%Y-%m-%d'), now.strftime('%Y-%m-%d')), f'race time saved on the race ({new[:1]})')
     check(pg.locator('[aria-label="Résultat de ta course"]').count() == 0, 'race card gone once the time is saved')
     prof.update(keep)
+
+    # 1.37.0: running shoes, km per pair and a warning near the end of their life.
+    pg.goto(BASE + '/course'); pg.wait_for_timeout(1200)
+    pg.get_by_role('tab', name='Mes courses').click(); pg.wait_for_timeout(400)
+    shoes = pg.locator('section[aria-label="Mes chaussures"]')
+    shoes.get_by_role('button', name='Ajouter').first.click(); pg.wait_for_timeout(200)
+    shoes.get_by_placeholder('Ex. Pegasus 41').fill('Pegasus test')
+    shoes.locator('input').nth(1).fill('650')
+    shoes.locator('.card').get_by_role('button', name='Ajouter').click(); pg.wait_for_timeout(1200)
+    check(len(T['shoes']) == 1 and T['shoes'][0]['name'] == 'Pegasus test' and T['shoes'][0]['start_km'] == 650 and T['shoes'][0]['is_default'], f"shoes saved ({T['shoes']})")
+    T['shoes'][0].setdefault('max_km', 700)
+    pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('tab', name='Mes courses').click(); pg.wait_for_timeout(400)
+    txt = pg.locator('section[aria-label="Mes chaussures"]').inner_text()
+    check('650 km sur 700' in txt and 'à changer bientôt' in txt, 'shoes km and warning shown')
+    pg.screenshot(path=f'{SHOTS}/flow-shoes.png', full_page=True)
+    pg.goto(BASE + '/historique'); pg.wait_for_timeout(1200)
+    pg.get_by_role('button', name=re.compile('Sortie du soir')).first.click(); pg.wait_for_timeout(1000)
+    pg.locator('select[aria-label="Chaussures de cette course"]').select_option(label='Pegasus test'); pg.wait_for_timeout(1000)
+    check(any(t == 'run_logs' and (b or {}).get('shoe_id') == T['shoes'][0]['id'] for t, i, b in patches), 'run tied to a pair of shoes')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
 
     # 1.30.0: the profile is the athlete's space; settings moved to Réglages (the gear).
     pg.goto(BASE + '/profil'); pg.wait_for_timeout(1200)
