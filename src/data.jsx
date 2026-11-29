@@ -9,16 +9,16 @@ import { WALKS } from './lib/treadmill.js';
 const DataCtx = createContext(null);
 
 // Every run column but `track` (the curves, loaded only when a run is opened).
-const RUN_COLS = 'id,user_id,done_at,session_key,kind,distance_km,duration_s,avg_hr,calories,feel,notes,source,created_at,splits,activity,speed_kmh,incline_pct,elevation_m,segments,stats';
+const RUN_COLS = 'id,user_id,done_at,session_key,kind,distance_km,duration_s,avg_hr,calories,feel,notes,source,created_at,splits,activity,speed_kmh,incline_pct,elevation_m,segments,stats,shoe_id';
 
 export function DataProvider({ children }) {
-  const [raw, setRaw] = useState({ workouts: [], custom: [], plans: [], routines: [], runProfile: null, runLogs: [], superadmin: false, access: { beta: null, premium: false }, program: null });
+  const [raw, setRaw] = useState({ workouts: [], custom: [], plans: [], routines: [], runProfile: null, runLogs: [], superadmin: false, access: { beta: null, premium: false }, program: null, shoes: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const refresh = useCallback(async () => {
     try {
-      const [workouts, sets, custom, plans, routines, runLogs, runProfileRes, adminRes, access, userRes] = await Promise.all([
+      const [workouts, sets, custom, plans, routines, runLogs, runProfileRes, adminRes, access, userRes, shoes] = await Promise.all([
         fetchAll('workouts', 'id,title,started_at,ended_at', 'started_at'),
         fetchAll('sets', 'workout_id,exercise,position,set_index,set_type,weight_kg,reps,duration_seconds,distance_km,superset_id', 'id'),
         fetchAll('custom_exercises', '*', 'created_at'),
@@ -29,13 +29,14 @@ export function DataProvider({ children }) {
         supabase.rpc('is_superadmin'),
         loadAccess().catch(() => ({ beta: null, premium: false })),
         supabase.auth.getUser().catch(() => ({ data: null })),
+        fetchAll('shoes', '*', 'created_at').catch(() => []),
       ]);
       const byId = new Map(workouts.map((w) => [w.id, { ...w, sets: [] }]));
       for (const s of sets) byId.get(s.workout_id)?.sets.push({ ...s, weight_kg: s.weight_kg == null ? null : Number(s.weight_kg) });
       for (const w of byId.values()) w.sets.sort((a, b) => a.position - b.position || a.set_index - b.set_index);
       // The strength programme chosen (fixed coach programme), kept with the account.
       const program = userRes?.data?.user?.user_metadata?.program || null;
-      setRaw({ workouts: [...byId.values()], custom, plans, routines, runLogs, runProfile: runProfileRes.data || null, superadmin: adminRes.data === true, access, program });
+      setRaw({ workouts: [...byId.values()], custom, plans, routines, runLogs, runProfile: runProfileRes.data || null, superadmin: adminRes.data === true, access, program, shoes });
       setError(null);
     } catch (e) {
       setError(e.message || String(e));
@@ -73,7 +74,7 @@ export function DataProvider({ children }) {
     // Walks (tapis, marche inclinée) are kept apart: they must not change the running level or the plan.
     const runLogs = raw.runLogs.filter((l) => !WALKS.has(l.activity));
     const walkLogs = raw.runLogs.filter((l) => WALKS.has(l.activity));
-    return { ...data, custom: raw.custom, routines: raw.routines, runProfile: raw.runProfile, program: raw.program, runLogs, walkLogs, allLogs: raw.runLogs, superadmin: raw.superadmin, access: raw.access, betaNotice, closeBetaNotice: () => setBetaNotice(null), plans, loading, error, refresh };
+    return { ...data, custom: raw.custom, routines: raw.routines, runProfile: raw.runProfile, program: raw.program, runLogs, walkLogs, allLogs: raw.runLogs, shoes: raw.shoes || [], superadmin: raw.superadmin, access: raw.access, betaNotice, closeBetaNotice: () => setBetaNotice(null), plans, loading, error, refresh };
   }, [raw, loading, error, refresh, betaNotice]);
 
   // Runs imported from Apple Health or Strava are linked to the planned session of the same
@@ -159,6 +160,29 @@ export async function saveRunLog(log) {
 
 export async function deleteRunLog(id) {
   const { error } = await supabase.from('run_logs').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// Running shoes. km = km already done before (start_km) + runs tied to the pair.
+export const shoeKm = (shoe, logs) => Number(shoe.start_km || 0) + logs.filter((l) => l.shoe_id === shoe.id).reduce((a, l) => a + (Number(l.distance_km) || 0), 0);
+export async function addShoe({ name, start_km, max_km, is_default }) {
+  if (is_default) await supabase.from('shoes').update({ is_default: false }).eq('is_default', true);
+  const { data, error } = await supabase.from('shoes').insert({ name, start_km, max_km, is_default }).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function setDefaultShoe(id) {
+  const { error: e1 } = await supabase.from('shoes').update({ is_default: false }).eq('is_default', true);
+  if (e1) throw e1;
+  const { error } = await supabase.from('shoes').update({ is_default: true }).eq('id', id);
+  if (error) throw error;
+}
+export async function retireShoe(id) {
+  const { error } = await supabase.from('shoes').update({ retired_at: new Date().toISOString(), is_default: false }).eq('id', id);
+  if (error) throw error;
+}
+export async function setRunShoe(logId, shoeId) {
+  const { error } = await supabase.from('run_logs').update({ shoe_id: shoeId || null }).eq('id', logId);
   if (error) throw error;
 }
 
