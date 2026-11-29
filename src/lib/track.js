@@ -282,3 +282,26 @@ export function effortRank(logs, log, m) {
   return r >= 1 && r <= 3 ? r : null;
 }
 
+
+// Grade-adjusted pace: how much longer the run "costs" than the same distance on the flat.
+// Energy cost of running on a slope (Minetti et al. 2002, J/kg/m) relative to the flat (3.6),
+// measured on stretches of about 100 m of the saved curves; slopes clamped to −15 %…+25 % (GPS
+// altitude noise, and steep descents are not run at their theoretical cost). Returns the ratio
+// equivalent flat distance / distance, or null without altitude.
+const minetti = (i) => 155.4 * i ** 5 - 30.4 * i ** 4 - 43.3 * i ** 3 + 46.3 * i ** 2 + 19.5 * i + 3.6;
+export function gradeFactor(track) {
+  if (!track?.d?.length || !track.ele?.some((e) => e != null)) return null;
+  let a = track.d.findIndex((_, k) => track.ele[k] != null);
+  let dist = 0, flat = 0;
+  for (let k = a + 1; k < track.d.length; k++) {
+    if (track.ele[k] == null) continue;
+    const dd = track.d[k] - track.d[a];
+    if (dd < 100 && k < track.d.length - 1) continue;
+    if (dd > 0) {
+      const i = Math.max(-0.15, Math.min(0.25, (track.ele[k] - track.ele[a]) / dd));
+      dist += dd; flat += dd * (minetti(i) / 3.6);
+    }
+    a = k;
+  }
+  return dist > 500 ? flat / dist : null;
+}

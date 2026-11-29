@@ -10,7 +10,7 @@ import { loadTrack, saveRunDetail } from './data.jsx';
 import { isNative, healthTrackFor } from './native.js';
 import { useUi } from './ui.jsx';
 import { ensureHealthConsent } from './beta.js';
-import { EFFORTS, HR_ZONES, hrZones, hrMaxOf, effortRank } from './lib/track.js';
+import { EFFORTS, HR_ZONES, hrZones, hrMaxOf, effortRank, gradeFactor } from './lib/track.js';
 
 const pct = (x) => `${Math.round(x * 100)} %`;
 
@@ -117,7 +117,7 @@ function Zones({ shares, names, ranges }) {
 }
 
 // The coach's reading of the run, in two or three plain sentences.
-function coachTake(l, st, zones) {
+function coachTake(l, st, zones, gap) {
   const out = [];
   if (l.splits?.text) out.push(l.splits.text);
   const full = (st?.km || []).filter((k) => k.m >= 990);
@@ -135,7 +135,7 @@ function coachTake(l, st, zones) {
     const hard = zones[3] + zones[4];
     out.push(hard > 0.5 ? `${pct(hard)} du temps en zones 4 et 5 : une vraie séance d'intensité, garde le prochain footing facile.` : `${pct(top[0])} du temps en zone ${top[1] + 1}${top[1] <= 1 ? ' : bonne base d\'endurance.' : '.'}`);
   }
-  if (st?.gain >= 60) out.push(`Parcours vallonné (${st.gain} m de D+) : l'allure moyenne sous-estime l'effort.`);
+  if (st?.gain >= 60) out.push(`Parcours vallonné (${st.gain} m de D+) : l'allure moyenne sous-estime l'effort${gap ? ` (≈ ${mmss(gap)} /km sur le plat)` : ''}.`);
   return out.slice(0, 3);
 }
 
@@ -146,7 +146,10 @@ export function RunDetail({ l, data }) {
   const moving = st?.moving_s || l.duration_s;
   const hrMax = Math.max(hrMaxOf(data.allLogs) || 0, st?.hr_max || 0) || null;
   const zones = track ? hrZones(track, hrMax) : null;
-  const take = coachTake(l, st, zones);
+  // Grade-adjusted pace, shown only when the slopes change it by 3 s/km or more.
+  const gf = track ? gradeFactor(track) : null;
+  const gap = gf && km && Math.abs(moving / km - moving / (km * gf)) >= 3 ? moving / (km * gf) : null;
+  const take = coachTake(l, st, zones, gap);
   const splits = st?.km || [];
   const speeds = splits.map((k) => k.m / k.s);
   const [vMin, vMax] = [Math.min(...speeds), Math.max(...speeds)];
@@ -219,6 +222,7 @@ export function RunDetail({ l, data }) {
           <Curve track={track} values={track.pace} color="var(--gym)" invert fmt={mmss} mean={km ? moving / km : null} label="Allure le long de la course" />
           <Rows items={[
             ['Allure moyenne', `${mmss(moving / km)} /km`],
+            gap ? ['Allure ajustée à la pente', `${mmss(gap)} /km`] : null,
             ['Durée de déplacement', hms(moving)],
             st?.elapsed_s && st.elapsed_s - moving > 20 ? ['Temps écoulé', hms(st.elapsed_s)] : null,
             fastest >= 0 && splits[fastest]?.m >= 990 ? ['Kilomètre le plus rapide', `${mmss(splits[fastest].s)} /km`] : null,
