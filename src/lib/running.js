@@ -239,7 +239,7 @@ export function totalWeeks(profile) {
   if (isCoachPlan(profile)) { const c = coachLayout(profile); return c.offset + c.weeks.length; }
   const goal = GOALS[profile.goal] || GOALS['10k'];
   if (profile.target_date) {
-    const w = Math.floor((mondayOf(new Date(profile.target_date)) - mondayOf(new Date(profile.started_on))) / (7 * 86400000)) + 1;
+    const w = Math.round((mondayOf(new Date(profile.target_date)) - mondayOf(new Date(profile.started_on))) / (7 * 86400000)) + 1;
     return Math.min(24, Math.max(3, w));
   }
   return goal.weeks;
@@ -617,7 +617,7 @@ function withRaces(weeks, profile, p, paceScale = 1) {
     for (const r of races) {
       const date = new Date(`${r.ymd}T12:00:00`);
       date.setHours(0, 0, 0, 0);
-      if (Math.floor((mondayOf(date) - startMonday) / (7 * DAY)) !== w) {
+      if (Math.round((mondayOf(date) - startMonday) / (7 * DAY)) !== w) {
         // Only the days around a race that falls in another week (Sunday race, Monday recovery).
         out = out.map((s) => aroundRace(s, r, shift, p));
         continue;
@@ -662,7 +662,7 @@ export function buildPlan(profile, logs, workouts = [], now = new Date()) {
   const levelBeforeBreak = !!(reentry && fit.break && new Date(profile.updated_at || profile.started_on) < fit.break.from);
   // The return protocol starts at the return (or now), but never before the plan itself starts.
   const anchor = reentry && reentry.start > startMonday ? reentry.start : startMonday;
-  const returnWeek = reentry ? Math.floor((mondayOf(anchor) - startMonday) / (7 * 86400000)) : 0;
+  const returnWeek = reentry ? Math.round((mondayOf(anchor) - startMonday) / (7 * 86400000)) : 0;
   const back = reentry ? addDays(startMonday, (returnWeek + reentry.easyWeeks) * 7) : null;
   // Longest run of the last 14 days (minutes), the floor of the return weeks.
   const recentMax = Math.max(0, ...logs.filter((l) => l.duration_s >= 600 && new Date(l.done_at) <= now && now - new Date(l.done_at) < 14 * DAY).map((l) => l.duration_s / 60));
