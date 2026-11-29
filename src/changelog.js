@@ -6,6 +6,14 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.39.0', date: '2026-11-29', title: 'Cœur et forme',
+    items: [
+      'Progrès › Cœur et forme (app iPhone, après mise à jour) : ta VO2 max, ta FC au repos, ta variabilité cardiaque, ta FC moyenne en marche et ta récupération à 1 min, lues dans Apple Santé, avec leur évolution sur 3 mois. Ces valeurs restent sur ton iPhone.',
+      'Ta VO2 max mise à côté du niveau de course calculé par le coach.',
+      'FC au repos nettement au-dessus de ta normale ou variabilité cardiaque nettement en dessous : l\'accueil te conseille de garder la séance du jour facile.',
+    ],
+  },
+  {
     version: '1.38.0', date: '2026-11-29', title: 'Plages d\'allure plus larges',
     items: [
       'Footings, sorties longues, échauffements : la plage d\'allure suit ta zone facile (environ −25 / +30 s autour de l\'allure visée) au lieu de 15 s. Tu cours au ressenti, la montre ne te dit plus « Accélère » pour rien.',
