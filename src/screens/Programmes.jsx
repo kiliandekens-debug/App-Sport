@@ -7,6 +7,8 @@ import { PROGRAMS, dayOf, placeStrength, programRoutines, targetText } from '../
 import { scheduleOf } from '../lib/running.js';
 
 const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+// Soft hyphens so the narrow day chips break long words at a syllable (« Pous-sée »), not mid-letter.
+const chip = (t) => t.replace('Poussée', 'Pous\u00ADsée').replace('complet', 'com\u00ADplet').replace('épaules', 'épau\u00ADles');
 const RUN_SHORT = { quality: 'Séance clé', long: 'Sortie longue', easy: 'Footing' };
 
 // The week of a programme placed around the runs of the plan: one column per day.
@@ -20,7 +22,7 @@ function WeekStrip({ p, schedule }) {
         return (
           <div key={d} role="listitem" className="prog-day" aria-label={`${['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'][d]} : ${[gym, run].filter(Boolean).join(' et ') || 'repos'}`}>
             <span className="xs muted">{LETTERS[d]}</span>
-            {gym && <span className="prog-chip gym">{gym}</span>}
+            {gym && <span className="prog-chip gym">{chip(gym)}</span>}
             {run && <span className="prog-chip run">{run}</span>}
             {!gym && !run && <span className="prog-chip rest">Repos</span>}
           </div>
