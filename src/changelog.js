@@ -6,6 +6,15 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.34.2', date: '2026-11-29', title: 'Petites finitions',
+    items: [
+      'Programmes : dans la semaine type, les noms longs se coupent à la syllabe (« Pous-sée », « com-plet ») au lieu d\'en plein mot.',
+      'Bilan après une sortie : si la prochaine séance est dans plus d\'une semaine, sa date est indiquée (« ven. 11 décembre »), et plus de double point après le jour.',
+      'Coach course : « tes dernières sorties étaient dures » seulement quand plusieurs sorties ont été notées dures.',
+      'Semaine allégée : la ligne « Coach » de la séance affiche la charge allégée (−10 %), comme les champs.',
+    ],
+  },
+  {
     version: '1.34.1', date: '2026-11-29', title: 'Petit correctif',
     items: [
       'Plan de course qui traverse le passage à l\'heure d\'été (fin mars) : le jour J et les courses de préparation tombent maintenant dans la bonne semaine (ils pouvaient arriver une semaine trop tôt).',
