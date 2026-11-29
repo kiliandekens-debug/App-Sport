@@ -200,7 +200,8 @@ function buildExercise(data, routineEx) {
     rest: routineEx.rest ?? restFor(name),
     superset: routineEx.superset || null,
     target: routineEx.target || null,
-    plan: plan ? { kg: Number(plan.target_kg), reps: plan.target_reps, reason: plan.reason } : null,
+    // During a lighter week the coach line shows the load actually proposed (−10 %), like the fields.
+    plan: plan ? { kg: deload ? num(lighter(plan.target_kg)) : Number(plan.target_kg), reps: plan.target_reps, reason: deload ? [plan.reason, 'semaine allégée : −10 %'].filter(Boolean).join(', ') : plan.reason } : null,
     sets: applyWarmups(shaped),
   };
 }
