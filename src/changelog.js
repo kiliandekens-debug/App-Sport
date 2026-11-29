@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.37.0', date: '2026-11-29', title: 'Tes chaussures',
+    items: [
+      'Course › Mes courses › Mes chaussures : ajoute ta paire (avec les km déjà faits). Chaque nouvelle course s\'y ajoute toute seule, et l\'app te prévient à 90 % de sa durée de vie.',
+      'Plusieurs paires : choisis celle par défaut, retire une paire usée, ou change la paire d\'une course dans sa fiche.',
+    ],
+  },
+  {
     version: '1.36.0', date: '2026-11-29', title: 'Tes parcours habituels',
     items: [
       'Fiche d\'une course : la section « Ce parcours » retrouve tes autres sorties sur le même tracé (même boucle, même sens), avec leur temps, leur allure et ton classement. Ta meilleure est marquée.',
