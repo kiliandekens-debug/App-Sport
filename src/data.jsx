@@ -222,6 +222,14 @@ export async function saveRunDetail(id, built, log) {
   if (error) throw error;
 }
 
+// The curves of several runs (to compare routes), as a map id -> track.
+export async function loadTracks(ids) {
+  if (!ids.length) return new Map();
+  const { data, error } = await supabase.from('run_logs').select('id,track').in('id', ids);
+  if (error) throw error;
+  return new Map((data || []).filter((r) => r.track).map((r) => [r.id, r.track]));
+}
+
 // The curves of one run (pace, heart rate, altitude, trace), or null.
 export async function loadTrack(id) {
   const { data, error } = await supabase.from('run_logs').select('track').eq('id', id).maybeSingle();

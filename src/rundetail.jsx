@@ -6,11 +6,11 @@ import { Link } from 'react-router-dom';
 import { Icon, StatGrid } from './components.jsx';
 import { fmtKg } from './lib/stats.js';
 import { mmss, hms, pacesOf } from './lib/running.js';
-import { loadTrack, saveRunDetail } from './data.jsx';
+import { loadTrack, loadTracks, saveRunDetail } from './data.jsx';
 import { isNative, healthTrackFor } from './native.js';
 import { useUi } from './ui.jsx';
 import { ensureHealthConsent } from './beta.js';
-import { EFFORTS, HR_ZONES, hrZones, hrMaxOf, effortRank, gradeFactor } from './lib/track.js';
+import { EFFORTS, HR_ZONES, hrZones, hrMaxOf, effortRank, gradeFactor, sameRoute } from './lib/track.js';
 
 const pct = (x) => `${Math.round(x * 100)} %`;
 
@@ -24,6 +24,24 @@ export function useTrack(l) {
     return () => { live = false; };
   }, [l?.id, l?.stats]); // eslint-disable-line react-hooks/exhaustive-deps
   return state.id === l?.id ? state : { track: null, loading: !!l?.stats };
+}
+
+// The other runs on the same route (distance within 7 %, then traces compared): loaded once the
+// trace of this run is there, at most the 40 latest candidates.
+function useSameRoute(l, track, logs) {
+  const [res, setRes] = useState({ id: null, list: null });
+  useEffect(() => {
+    if (!track?.lat || res.id === l.id) return;
+    const km = Number(l.distance_km);
+    const cands = logs.filter((x) => x.id !== l.id && x.stats?.gps && km > 0 && Math.abs(Number(x.distance_km) - km) / km < 0.07).slice(-40);
+    if (!cands.length) { setRes({ id: l.id, list: [] }); return undefined; }
+    let live = true;
+    loadTracks(cands.map((c) => c.id))
+      .then((m) => live && setRes({ id: l.id, list: cands.filter((c) => m.has(c.id) && sameRoute(track, m.get(c.id))) }))
+      .catch(() => live && setRes({ id: l.id, list: [] }));
+    return () => { live = false; };
+  }, [l.id, track]); // eslint-disable-line react-hooks/exhaustive-deps
+  return res.id === l.id ? res.list : null;
 }
 
 // The GPS trace, drawn to scale, start in green and finish in white.
@@ -150,6 +168,14 @@ export function RunDetail({ l, data }) {
   const gf = track ? gradeFactor(track) : null;
   const gap = gf && km && Math.abs(moving / km - moving / (km * gf)) >= 3 ? moving / (km * gf) : null;
   const take = coachTake(l, st, zones, gap);
+  // Same route: this run and the others, by date; the fastest one by pace.
+  const others = useSameRoute(l, track, data.runLogs || []);
+  const movingOf = (x) => x.stats?.moving_s || x.duration_s;
+  const paceOf = (x) => movingOf(x) / Number(x.distance_km);
+  const route = others && others.length ? [...others, l].sort((a, b) => new Date(a.done_at) - new Date(b.done_at)) : [];
+  const byPace = [...route].sort((a, b) => paceOf(a) - paceOf(b));
+  const routeBest = byPace[0]?.id;
+  const routeRank = route.length ? byPace.findIndex((x) => x.id === l.id) + 1 : null;
   const splits = st?.km || [];
   const speeds = splits.map((k) => k.m / k.s);
   const [vMin, vMax] = [Math.min(...speeds), Math.max(...speeds)];
@@ -260,6 +286,25 @@ export function RunDetail({ l, data }) {
           <h2 className="sec-title">Altitude</h2>
           <Curve track={track} values={track.ele} color="var(--muted)" backdrop={false} fmt={(v) => `${Math.round(v)}`} label="Altitude le long de la course" />
           <Rows items={[st?.gain != null ? ['Dénivelé positif', `${st.gain} m`] : null, st?.ele_max != null ? ['Altitude max', `${st.ele_max} m`] : null]} />
+        </section>
+      )}
+
+      {route.length > 1 && (
+        <section className="stack" style={{ gap: 10 }} aria-label="Ce parcours">
+          <h2 className="sec-title">Ce parcours</h2>
+          <span className="xs muted">Couru {route.length} fois{routeRank === 1 ? ' : cette sortie est ta plus rapide.' : routeRank ? `, cette sortie est ta ${routeRank}e plus rapide.` : '.'}</span>
+          <div className="glist">
+            {route.slice(-8).reverse().map((x) => (
+              <div key={x.id} className="grow-row">
+                <span className={`gi${x.id === routeBest ? ' c-rec' : ''}`}><Icon name={x.id === routeBest ? 'trophy' : 'run'} size={16} /></span>
+                <span className="grow stack" style={{ gap: 1 }}>
+                  <span className="gl">{x.id === l.id ? 'Cette sortie' : new Date(x.done_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                  <span className="xs muted">{hms(movingOf(x))} · {mmss(paceOf(x))} /km</span>
+                </span>
+                {x.id === routeBest && <span className="tag rec">Meilleure</span>}
+              </div>
+            ))}
+          </div>
         </section>
       )}
 

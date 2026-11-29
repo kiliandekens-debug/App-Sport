@@ -39,6 +39,8 @@ runs = [{'id': f'r{j}', 'done_at': (now - timedelta(days=60 - j * 5)).isoformat(
 # 1.32.0: the most recent run has its detail (trace, splits, heart rate), as after a Strava archive import.
 FX = json.load(open(os.path.join(os.path.dirname(__file__), 'fixtures', 'run-track.json')))
 runs[9].update({'stats': FX['stats'], 'track': FX['track'], 'distance_km': 5.2, 'duration_s': FX['stats']['moving_s'], 'avg_hr': FX['stats']['hr_avg'], 'notes': 'Sortie du soir'})
+# 1.36.0: the same loop run three weeks earlier, a little slower (same route on the run detail).
+runs.append({**runs[9], 'id': 'r10', 'done_at': (now - timedelta(days=21)).isoformat(), 'duration_s': FX['stats']['moving_s'] + 60, 'stats': {**FX['stats'], 'moving_s': FX['stats']['moving_s'] + 60}, 'notes': 'Boucle du parc'})
 # 1.18.0: one incline walk (12-3-30, felt easy): must not count as a run, and raises the template's level.
 runs.append({'id': 'w1', 'done_at': (now - timedelta(days=3)).isoformat(), 'distance_km': 2.4, 'duration_s': 1800, 'avg_hr': 130, 'calories': 250, 'feel': 2, 'source': 'timer', 'notes': '12-3-30', 'session_key': 'tpl:12-3-30', 'activity': 'incline_walk', 'speed_kmh': 4.8, 'incline_pct': 12, 'elevation_m': 288, 'segments': None})
 
@@ -88,6 +90,8 @@ def handle(route, req):
             rows = [r for r in rows if 'user_id=eq.' + r['user_id'] in url]
         mid = re.search(r'[?&]id=eq\.([^&]+)', url)
         if mid: rows = [r for r in rows if str(r.get('id')) == mid.group(1)]
+        mins = re.search(r'[?&]id=in\.%28([^&]+)%29', url) or re.search(r'[?&]id=in\.\(([^&)]+)\)', url)
+        if mins: rows = [r for r in rows if str(r.get('id')) in mins.group(1).replace('%2C', ',').replace('%22', '').replace('"', '').split(',')]
         if 'vnd.pgrst.object' in (req.headers.get('accept') or ''):
             if not rows: return route.fulfill(status=406, body=json.dumps({'code': 'PGRST116', 'message': 'no rows'}), headers={'content-type': 'application/json'})
             return route.fulfill(status=200, body=json.dumps(rows[0]), headers={'content-type': 'application/json'})
@@ -464,6 +468,9 @@ with sync_playwright() as p:
     check(sheet.locator('.rd-chart').count() == 3, 'run detail: pace, heart rate and altitude curves')
     sw = pg.evaluate('document.querySelector(".wsheet").scrollWidth <= document.querySelector(".wsheet").clientWidth')
     check(sw, 'run detail fits the sheet width')
+    pg.wait_for_timeout(600)
+    rt = sheet.locator('[aria-label="Ce parcours"]')
+    check(rt.count() == 1 and 'Couru 2 fois' in rt.inner_text() and 'plus rapide' in rt.inner_text(), 'run detail: same route found with its rank')
     pg.screenshot(path=f'{SHOTS}/flow-run-detail.png', full_page=False)
     sheet.evaluate('e => e.scrollTo(0, 700)'); pg.wait_for_timeout(200); pg.screenshot(path=f'{SHOTS}/flow-run-detail-2.png')
     sheet.evaluate('e => e.scrollTo(0, 1400)'); pg.wait_for_timeout(200); pg.screenshot(path=f'{SHOTS}/flow-run-detail-3.png')

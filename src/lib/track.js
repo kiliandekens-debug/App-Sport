@@ -305,3 +305,27 @@ export function gradeFactor(track) {
   }
   return dist > 500 ? flat / dist : null;
 }
+
+// Same route: two traces whose 24 points taken at the same share of the distance stay within
+// 120 m of each other on average (and never more than 400 m apart), in the same direction.
+// Small detours and GPS noise pass; a loop run the other way round or another route does not.
+function samples(track, n = 24) {
+  const D = track.d[track.d.length - 1];
+  const out = [];
+  for (let i = 0, k = 0; i < n; i++) {
+    const x = (D * i) / (n - 1);
+    while (k < track.d.length - 1 && track.d[k] < x) k++;
+    if (track.lat[k] == null || track.lon[k] == null) return null;
+    out.push({ lat: track.lat[k], lon: track.lon[k] });
+  }
+  return out;
+}
+export function sameRoute(a, b) {
+  if (!a?.lat || !b?.lat || !a.d?.length || !b.d?.length) return false;
+  const da = a.d[a.d.length - 1], db = b.d[b.d.length - 1];
+  if (!(da > 500 && db > 500) || Math.abs(da - db) / da > 0.07) return false;
+  const sa = samples(a), sb = samples(b);
+  if (!sa || !sb) return false;
+  const gaps = sa.map((p, i) => haversine(p, sb[i]));
+  return Math.max(...gaps) < 400 && gaps.reduce((x, y) => x + y, 0) / gaps.length < 120;
+}
