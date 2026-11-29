@@ -725,6 +725,15 @@ export function buildPlan(profile, logs, workouts = [], now = new Date()) {
 }
 
 // "5:10 – 5:30"
+// Target pace band of a block, in s/km. Easy parts are run by feel: a wide band, about the
+// plan's « Footing » range (−6 % / +7 %, about −25 / +30 s at 7:30). Efforts: ±8 s, enough for
+// the GPS pace of the watch (averaged over 30 s) to stay inside when the effort is right.
+export function paceBand(b) {
+  if (!b?.pace || b.type === 'hill') return null;
+  if (relaxed(b.type)) return { fast: Math.round(b.pace * 0.94), slow: Math.round(b.pace * 1.07) };
+  return { fast: Math.round(b.pace - 8), slow: Math.round(b.pace + 8) };
+}
+const bandText = (b) => { const x = paceBand(b); return x ? `${mmss(x.fast)} – ${mmss(x.slow)}` : ''; };
 export const paceRange = (pace, below = 5, above = 10) => `${mmss(pace - below)} – ${mmss(pace + above)}`;
 
 const relaxed = (t) => t === 'easy' || t === 'recovery' || t === 'steady' || t === 'warm' || t === 'cool' || t === 'rest';
@@ -737,7 +746,7 @@ export function appleSteps(session) {
       where: 'Exercice › Course (extérieur) › bouton ⋯ › Durée',
       steps: [
         { title: `Objectif : ${b.mins} min`, detail: `Choisis « Durée » et règle ${b.mins} minutes.` },
-        { title: `Allure : ${paceRange(b.pace)} /km`, detail: relaxed(b.type) ? 'Si tu veux, ajoute une alerte d\'allure. Si tu ne peux plus parler, ralentis.' : 'Ajoute une alerte d\'allure sur cette plage.' },
+        { title: `Allure : ${bandText(b)} /km`, detail: relaxed(b.type) ? 'Si tu veux, ajoute une alerte d\'allure. Si tu ne peux plus parler, ralentis.' : 'Ajoute une alerte d\'allure sur cette plage.' },
       ],
     };
   }
@@ -747,10 +756,10 @@ export function appleSteps(session) {
     else if (b.type === 'cool') steps.push({ title: `Retour au calme : ${fmtMin(b.mins)}`, detail: 'Objectif « Durée ». Allure facile.' });
     else if (b.type === 'rep') {
       steps.push({ title: `Intervalles : ${b.reps} répétitions`, detail: 'Ajoute un bloc « Intervalles » avec les deux étapes suivantes.' });
-      steps.push({ title: `Travail : ${fmtMin(b.work.mins)}`, detail: b.work.type === 'hill' ? 'En côte, à l\'effort (l\'allure ne compte pas en montée).' : b.work.type === 'stride' ? 'Accélération progressive jusqu\'à rapide, relâché.' : `Alerte d'allure ${paceRange(b.work.pace, 5, 5)} /km (${TYPE_LABEL[b.work.type].toLowerCase()}).` });
+      steps.push({ title: `Travail : ${fmtMin(b.work.mins)}`, detail: b.work.type === 'hill' ? 'En côte, à l\'effort (l\'allure ne compte pas en montée).' : b.work.type === 'stride' ? 'Accélération progressive jusqu\'à rapide, relâché.' : `Alerte d'allure ${bandText(b.work)} /km (${TYPE_LABEL[b.work.type].toLowerCase()}).` });
       steps.push({ title: `Récupération : ${fmtMin(b.rest.mins)}`, detail: b.work.type === 'hill' ? 'Redescends en trottinant.' : 'Trotte très doucement ou marche.' });
     } else {
-      steps.push({ title: `Travail : ${fmtMin(b.mins)}, ${TYPE_LABEL[b.type].toLowerCase()}`, detail: `Objectif « Durée ». Alerte d'allure ${relaxed(b.type) ? paceRange(b.pace) : paceRange(b.pace, 5, 5)} /km.` });
+      steps.push({ title: `Travail : ${fmtMin(b.mins)}, ${TYPE_LABEL[b.type].toLowerCase()}`, detail: `Objectif « Durée ». Alerte d'allure ${bandText(b)} /km.` });
     }
   }
   return { where: 'Exercice › Course (extérieur) › ⋯ › Séance personnalisée', steps };
@@ -773,7 +782,7 @@ const HOW = {
 };
 const VERB = { fast: 'vite', rep: 'vite', tempo: 'soutenu (seuil)', race: 'à ton allure objectif', stride: 'en accélération', hill: 'en côte' };
 const NAME = { easy: 'Footing', recovery: 'Footing très lent', steady: 'Endurance', tempo: 'Soutenu (seuil)', race: 'Allure objectif', fast: 'Vite (VMA)', rep: 'Vite' };
-const paceText = (b) => (b.type === 'hill' ? '' : relaxed(b.type) ? `${paceRange(b.pace)} /km` : `${paceRange(b.pace, 5, 5)} /km`);
+const paceText = (b) => (b.type === 'hill' ? '' : `${bandText(b)} /km`);
 
 export function sessionSteps(session) {
   const one = session.blocks.length === 1;
@@ -784,7 +793,7 @@ export function sessionSteps(session) {
         title: `${b.reps} fois : ${fmtMin(w.mins)} ${VERB[w.type] || 'vite'}, puis ${fmtMin(r.mins)} ${w.type === 'hill' ? 'en redescendant' : 'tout doucement'}`,
         lines: [
           `${w.type === 'hill' ? 'Montée' : 'Effort'} : ${fmtMin(w.mins)}${paceText(w) ? `, vers ${paceText(w)}` : ''}. ${HOW[w.type] || ''}`.trim(),
-          `Récupération : ${fmtMin(r.mins)} en trottinant${w.type === 'hill' ? '' : ` (${paceRange(r.pace)} /km)`}, ou en marchant si besoin. Repars quand le souffle est revenu.`,
+          `Récupération : ${fmtMin(r.mins)} en trottinant${w.type === 'hill' ? '' : ` (${bandText(r)} /km)`}, ou en marchant si besoin. Repars quand le souffle est revenu.`,
         ],
       };
     }
@@ -808,7 +817,8 @@ export function guidedRun(session) {
   const steps = [];
   const add = (b, title) => {
     const work = !relaxed(b.type);
-    const band = b.pace && b.type !== 'hill' ? (work ? [b.pace - 5, b.pace + 5] : [b.pace - 5, b.pace + 10]) : [0, 0];
+    const pb = paceBand(b);
+    const band = pb ? [pb.fast, pb.slow] : [0, 0];
     steps.push({
       secs: Math.round(b.mins * 60), phase: b.type === 'rest' ? 'recovery' : work ? 'work' : 'easy', title, hint: SHORT[b.type] || '',
       fast: Math.round(band[0]), slow: Math.round(band[1]), alert: work && b.type !== 'hill' && b.type !== 'stride',
@@ -996,10 +1006,8 @@ export function monthlyKm(logs, now = new Date()) {
 // WorkoutKit). Paces are in s/km; each step gets a pace alert on the same range as
 // shown in the app, except warm-up, cool-down, recoveries, hills and strides.
 export function watchWorkout(session) {
-  const alert = (b, tight) => (b.pace && !['hill', 'stride', 'rest', 'warm', 'cool'].includes(b.type)
-    ? { fast: Math.round(b.pace - 5), slow: Math.round(b.pace + (tight ? 5 : 10)) }
-    : null);
-  const step = (b, purpose = 'work') => ({ secs: Math.round(b.mins * 60), purpose, pace: alert(b, !relaxed(b.type)) });
+  const alert = (b) => (!['hill', 'stride', 'rest', 'warm', 'cool'].includes(b.type) ? paceBand(b) : null);
+  const step = (b, purpose = 'work') => ({ secs: Math.round(b.mins * 60), purpose, pace: alert(b) });
   const list = [...session.blocks];
   const warmup = list[0]?.type === 'warm' ? step(list.shift()) : null;
   const cooldown = list.length && list[list.length - 1].type === 'cool' ? step(list.pop()) : null;

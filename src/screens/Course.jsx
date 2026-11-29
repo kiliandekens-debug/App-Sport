@@ -9,7 +9,7 @@ import { isNative } from '../native.js';
 import { sendRunToWatch } from '../watch.js';
 import { ShareSheet } from '../social.jsx';
 import { hasFriends } from '../social.js';
-import { GOALS, DAYS, DAY_SHORT, SLOT, PHASES, buildPlan, appleSteps, sessionSteps, autoSchedule, segments, intensityOf, mmss, hms, parseDuration, TYPE_LABEL, paceRange, pacesOf, goalPrediction, betterLevel, runStats, scheduleOf, scheduleIssues, raceTime, vdotOfProfile, fitnessFromHistory, monthlyKm, COACH_GOALS, coachRuns, PAUSES, runAfter, raceToLog } from '../lib/running.js';
+import { GOALS, DAYS, DAY_SHORT, SLOT, PHASES, buildPlan, appleSteps, sessionSteps, autoSchedule, segments, intensityOf, mmss, hms, parseDuration, TYPE_LABEL, paceRange, paceBand, pacesOf, goalPrediction, betterLevel, runStats, scheduleOf, scheduleIssues, raceTime, vdotOfProfile, fitnessFromHistory, monthlyKm, COACH_GOALS, coachRuns, PAUSES, runAfter, raceToLog } from '../lib/running.js';
 
 const FILL = { warm: 'var(--z0)', cool: 'var(--z0)', rest: 'var(--z0)', recovery: 'var(--z0)', easy: 'var(--z1)', steady: 'var(--z1)', race: 'var(--z2)', tempo: 'var(--z3)', fast: 'var(--z4)', rep: 'var(--z4)', hill: 'var(--z4)', stride: 'var(--z4)' };
 const localYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -61,7 +61,7 @@ function SessionRow({ s, active, onPick }) {
       <span style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, background: s.kind === 'quality' || s.kind === 'race' ? 'var(--z4)' : s.kind === 'long' ? 'var(--z2)' : 'var(--z1)' }} />
       <span className="grow stack" style={{ gap: 1, minWidth: 0 }}>
         <span style={{ fontWeight: 600, textDecoration: s.off ? 'line-through' : undefined }}>{s.title}{s.moved ? ' (déplacée)' : ''}</span>
-        <span className="xs muted">{s.mins} min, ≈ {String(s.km).replace('.', ',')} km{s.blocks.length === 1 ? `, ${paceRange(s.blocks[0].pace)} /km` : ''}</span>
+        <span className="xs muted">{s.mins} min, ≈ {String(s.km).replace('.', ',')} km{s.blocks.length === 1 && paceBand(s.blocks[0]) ? `, ${mmss(paceBand(s.blocks[0]).fast)} – ${mmss(paceBand(s.blocks[0]).slow)} /km` : ''}</span>
         {s.done && s.log?.splits?.text && (
           <span className="xs" style={{ fontWeight: 600, color: s.log.splits.slow || s.log.splits.fast ? 'var(--accent)' : 'var(--ok)' }}>{s.log.splits.text}</span>
         )}
