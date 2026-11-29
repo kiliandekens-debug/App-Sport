@@ -311,6 +311,32 @@ with sync_playwright() as p:
     check('Jogging test' in body and 'estimation' in body, 'tune-up race shown in the plan and in the list')
     pg.screenshot(path=f'{SHOTS}/flow-course-race.png', full_page=True)
 
+    # 1.35.0: a race of the plan run yesterday with no result: the app asks for the time.
+    prof = T['run_profile'][-1]
+    keep = {k: prof.get(k) for k in ('races', 'started_on')}
+    yd = (now - timedelta(days=1)).astimezone().strftime('%Y-%m-%d')
+    prof['started_on'] = (now - timedelta(days=21)).astimezone().strftime('%Y-%m-%d')
+    prof['races'] = (prof.get('races') or []) + [{'ymd': yd, 'km': 5, 'name': 'Course d\'hier'}]
+    pg.goto(BASE + '/'); pg.wait_for_timeout(1500)
+    banner = pg.get_by_role('button', name=re.compile("Course d'hier : quel temps"))
+    check(banner.count() == 1, 'home asks for the time of yesterday\'s race')
+    pg.screenshot(path=f'{SHOTS}/flow-race-tolog-home.png')
+    banner.click(); pg.wait_for_timeout(1200)
+    card = pg.locator('[aria-label="Résultat de ta course"]')
+    check(card.count() == 1, 'course screen asks for the race time')
+    pg.screenshot(path=f'{SHOTS}/flow-race-tolog.png')
+    card.get_by_role('button', name='Saisir mon temps').click(); pg.wait_for_timeout(400)
+    form = pg.locator('section[aria-label="Résultat de la course"]')
+    check(form.locator('input').first.input_value() == '5', 'race distance prefilled')
+    form.locator('input').nth(1).fill('24:30')
+    form.get_by_role('button', name='Bien').click()
+    n_logs = len(T['run_logs'])
+    form.get_by_role('button', name=re.compile('Enregistrer')).first.click(); pg.wait_for_timeout(1500)
+    new = T['run_logs'][n_logs:]
+    check(len(new) == 1 and new[0].get('session_key') == f'race-{yd}' and str(new[0].get('done_at', ''))[:10] in (yd, (now - timedelta(days=2)).strftime('%Y-%m-%d'), now.strftime('%Y-%m-%d')), f'race time saved on the race ({new[:1]})')
+    check(pg.locator('[aria-label="Résultat de ta course"]').count() == 0, 'race card gone once the time is saved')
+    prof.update(keep)
+
     # 1.30.0: the profile is the athlete's space; settings moved to Réglages (the gear).
     pg.goto(BASE + '/profil'); pg.wait_for_timeout(1200)
     check(pg.locator('.stat-grid .stat').count() == 4, 'profile shows the month figures')
@@ -342,7 +368,15 @@ with sync_playwright() as p:
     body = pg.locator('main').inner_text()
     check('Cette semaine' in body and 'Un exercice' in body and 'Tes derniers records' in body, 'progress screen in three blocks')
     check(not re.search(r'\d,\d (épaules|triceps|biceps)', body.lower()), 'muscle sets shown as whole numbers')
-    check(pg.locator('.list').last.locator(':scope > div').count() <= 3, 'three latest records by default')
+    check(pg.locator('.section', has_text='Tes derniers records').locator('.list > div').count() <= 3, 'three latest records by default')
+    # Run records: best efforts of the runs with a trace, a tap opens the run.
+    rec = pg.locator('.section', has_text='Records course')
+    check(rec.count() == 1 and rec.locator('.list > button').count() >= 3 and '5 km' in rec.inner_text(), 'run records listed in Progrès')
+    rec.locator('.list > button', has_text='1 km').first.click(); pg.wait_for_timeout(800)
+    check(pg.locator('.wsheet').count() == 1 and 'Sortie du soir' in pg.locator('.wsheet').inner_text(), 'run record opens its run')
+    pg.screenshot(path=f'{SHOTS}/flow-run-records.png')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    rec.scroll_into_view_if_needed(); pg.screenshot(path=f'{SHOTS}/flow-run-records-list.png')
     pg.locator('.metric-pick').select_option('maxKg'); pg.wait_for_timeout(300)
     check('Charge max' in pg.locator('.metric-pick').evaluate("e => e.options[e.selectedIndex].text"), 'metric menu switches the chart')
 

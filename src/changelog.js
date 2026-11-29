@@ -6,6 +6,14 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.35.0', date: '2026-11-29', title: 'Records course et allure ajustée',
+    items: [
+      'Progrès › Records course : ton meilleur temps sur 400 m, 1 km, 1 mile, 5 km, 10 km… avec la date. Touche une ligne pour ouvrir la course.',
+      'Fiche d\'une sortie vallonnée : l\'allure ajustée à la pente, c\'est-à-dire ce que vaut ton effort sur le plat.',
+      'Course de préparation ou jour J sans résultat enregistré : l\'accueil et Course te demandent ton temps dans les 3 jours, pour que le plan recale tes allures.',
+    ],
+  },
+  {
     version: '1.34.2', date: '2026-11-29', title: 'Petites finitions',
     items: [
       'Programmes : dans la semaine type, les noms longs se coupent à la syllabe (« Pous-sée », « com-plet ») au lieu d\'en plein mot.',
