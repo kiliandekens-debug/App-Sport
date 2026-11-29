@@ -171,6 +171,29 @@ with sync_playwright() as p:
         pg.screenshot(path=f'{SHOTS}/w{w}-home-scrolled.png')
         pg.close()
 
+    # 1.39.0: « Cœur et forme » (Apple Health figures, faked here: the iPhone bridge is absent).
+    DAYMS = 86400000; nowms = int(now.timestamp() * 1000)
+    fake = {'available': True,
+            'vo2max': [{'t': nowms - i * 4 * DAYMS, 'v': 44.0 - i * 0.05} for i in range(30)],
+            'resting': [{'t': nowms - i * DAYMS, 'v': (58 if i < 3 else 52)} for i in range(110)],
+            'hrv': [{'t': nowms - i * DAYMS, 'v': (38 if i < 3 else 55)} for i in range(110)],
+            'walking': [{'t': nowms - i * DAYMS, 'v': 95 + i * 0.05} for i in range(110)]}
+    pg = b.new_page(viewport={'width': 390, 'height': 844})
+    pg.on('pageerror', lambda e: errors.append(f'cardio PAGEERR {e}'))
+    pg.route(re.compile(r'.*supabase\.co/.*'), handle)
+    pg.add_init_script(f"localStorage.setItem('sb-{REF}-auth-token', JSON.stringify({json.dumps(sess)})); window.__KS_CARDIO__ = {json.dumps(fake)};")
+    pg.goto(BASE + '/progres'); pg.wait_for_timeout(1200)
+    card = pg.locator('[aria-label="Cœur et forme"]')
+    check(card.count() == 1 and card.get_by_role('button', name='Lire Apple Santé').count() == 1, 'cardio card offers to read Apple Health')
+    card.get_by_role('button', name='Lire Apple Santé').click(); pg.wait_for_timeout(600)
+    txt = card.inner_text()
+    check('VO2 max' in txt and '43,8' in txt and 'FC au repos' in txt and 'Variabilité' in txt, 'cardio figures shown')
+    check('récupère moins bien' in txt, 'cardio readiness warning from resting HR and HRV')
+    card.scroll_into_view_if_needed(); pg.screenshot(path=f'{SHOTS}/flow-cardio.png')
+    pg.goto(BASE + '/'); pg.wait_for_timeout(1500)
+    check(pg.locator('[aria-label="Récupération"]').count() == 1, 'home shows the recovery warning once linked')
+    pg.close()
+
     # Session flow: routines from history, start, validate, finish, coach.
     pg = b.new_page(viewport={'width': 390, 'height': 844})
     pg.on('pageerror', lambda e: errors.append(f'flow PAGEERR {e}'))

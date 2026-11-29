@@ -131,3 +131,11 @@ export async function nativeStatusBar(dark) {
   const { StatusBar, Style } = await import('@capacitor/status-bar');
   try { await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }); } catch { /* not critical */ }
 }
+
+// VO2 max and heart figures saved in Apple Health by the watch, one value per day over `days`
+// days ({ vo2max: [{ t, v }], resting, hrv, walking, recovery }). Read on the iPhone only:
+// nothing is sent to Kadence's servers. null outside the iPhone app.
+export async function cardioHealth(days = 120) {
+  if (!isNative()) return (typeof window !== 'undefined' && window.__KS_CARDIO__) || null; // tests only
+  try { const res = await WatchBridge.cardio({ days }); return res?.available ? res : null; } catch { return null; }
+}

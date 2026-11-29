@@ -47,3 +47,57 @@ enum RunSplits {
         return out
     }
 }
+
+/// Heart and fitness figures saved in Apple Health by the Apple Watch (see src/native.js
+/// cardioHealth): one value per day (average of the day), over the last `days` days.
+/// VO2 max (ml/kg/min), resting heart rate, heart rate variability (SDNN, ms), walking heart
+/// rate average and heart rate recovery after one minute (bpm). Read only, nothing is saved.
+enum CardioHealth {
+    private static let store = HKHealthStore()
+
+    private static var kinds: [(String, HKQuantityTypeIdentifier, HKUnit)] {
+        let bpm = HKUnit.count().unitDivided(by: .minute())
+        var list: [(String, HKQuantityTypeIdentifier, HKUnit)] = [
+            ("vo2max", .vo2Max, HKUnit.literUnit(with: .milli).unitDivided(by: HKUnit.gramUnit(with: .kilo).unitMultiplied(by: .minute()))),
+            ("resting", .restingHeartRate, bpm),
+            ("hrv", .heartRateVariabilitySDNN, .secondUnit(with: .milli)),
+            ("walking", .walkingHeartRateAverage, bpm),
+        ]
+        if #available(iOS 16.0, *) { list.append(("recovery", .heartRateRecoveryOneMinute, bpm)) }
+        return list
+    }
+
+    static func read(days: Int) async -> [String: Any] {
+        guard HKHealthStore.isHealthDataAvailable() else { return ["available": false] }
+        let types: [HKObjectType] = kinds.compactMap { HKQuantityType.quantityType(forIdentifier: $0.1) }
+        try? await store.requestAuthorization(toShare: [], read: Set(types))
+
+        let cal = Calendar.current
+        let end = Date()
+        let start = cal.startOfDay(for: cal.date(byAdding: .day, value: -days, to: end) ?? end)
+        var out: [String: Any] = ["available": true]
+        for (key, id, unit) in kinds {
+            guard let type = HKQuantityType.quantityType(forIdentifier: id) else { continue }
+            let points: [[String: Double]] = await withCheckedContinuation { c in
+                let q = HKStatisticsCollectionQuery(
+                    quantityType: type,
+                    quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end, options: []),
+                    options: .discreteAverage,
+                    anchorDate: start,
+                    intervalComponents: DateComponents(day: 1))
+                q.initialResultsHandler = { _, results, _ in
+                    var list: [[String: Double]] = []
+                    results?.enumerateStatistics(from: start, to: end) { st, _ in
+                        if let v = st.averageQuantity()?.doubleValue(for: unit) {
+                            list.append(["t": st.startDate.timeIntervalSince1970 * 1000, "v": v])
+                        }
+                    }
+                    c.resume(returning: list)
+                }
+                store.execute(q)
+            }
+            out[key] = points
+        }
+        return out
+    }
+}

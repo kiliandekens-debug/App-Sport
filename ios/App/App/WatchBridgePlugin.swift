@@ -18,6 +18,7 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setAuth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "runSplits", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cardio", returnType: CAPPluginReturnPromise),
     ]
 
     private var observer: NSObjectProtocol?
@@ -89,6 +90,15 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             let list = await RunSplits.intervals(start: a, end: b)
             call.resolve(["intervals": list])
+        }
+    }
+
+    /// VO2 max and heart figures from Apple Health, one value per day (see CardioHealth).
+    @objc func cardio(_ call: CAPPluginCall) {
+        let days = max(7, min(400, call.getInt("days") ?? 120))
+        Task {
+            let res = await CardioHealth.read(days: days)
+            call.resolve(res)
         }
     }
 

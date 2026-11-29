@@ -11,6 +11,8 @@ import { isWalk } from '../lib/treadmill.js';
 import { Icon, ExerciseImage, GlassHeader, SectionHead, StatGrid, Shortcut } from '../components.jsx';
 import { KMark } from '../brand.jsx';
 import { buildPlan, segments, intensityOf, mainType, mmss, TYPE_LABEL, structureText, raceToLog } from '../lib/running.js';
+import { useCardio } from '../cardio.jsx';
+import { readiness } from '../lib/cardio.js';
 import { DayDetail, WorkoutSheet, RunSheet, dayInfo } from '../day.jsx';
 
 // "aujourd'hui", "hier", "il y a 3 jours", then the date.
@@ -32,6 +34,9 @@ export default function Accueil({ user }) {
   const today = new Date();
   const run = data.runProfile ? buildPlan(data.runProfile, data.runLogs, data.workouts) : null;
   const toLog = run ? raceToLog(run, data.runProfile) : null;
+  // Resting heart rate and variability off their normal (Apple Health, once linked in Progrès).
+  const cardio = useCardio();
+  const ready = cardio.raw ? readiness(cardio.raw) : null;
 
   // With a programme: today's session; else the least recently done routine.
   const { routines, next, program } = nextSession(data);
@@ -148,6 +153,16 @@ export default function Accueil({ user }) {
                 : `Tout Kadence est à toi gratuitement jusqu'au ${fmtDay(new Date(data.betaNotice.ends_at))} ${new Date(data.betaNotice.ends_at).getFullYear()}. Un bug, une idée ? Profil › Réglages › Donner mon avis.`}</span>
               <div className="row"><button className="btn" onClick={data.closeBetaNotice}>OK</button></div>
             </div>
+          </div>
+        )}
+
+        {ready && (
+          <div className="notice" aria-label="Récupération">
+            <Icon name="heart" size={18} />
+            <span className="grow stack" style={{ gap: 4 }}>
+              <span className="notice-t">Récupération en retard</span>
+              <span className="small muted" style={{ lineHeight: 1.45 }}>{ready.text}</span>
+            </span>
           </div>
         )}
 
