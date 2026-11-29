@@ -6,6 +6,14 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.38.0', date: '2026-11-29', title: 'Plages d\'allure plus larges',
+    items: [
+      'Footings, sorties longues, échauffements : la plage d\'allure suit ta zone facile (environ −25 / +30 s autour de l\'allure visée) au lieu de 15 s. Tu cours au ressenti, la montre ne te dit plus « Accélère » pour rien.',
+      'Efforts (seuil, VMA, allure objectif) : ±8 s autour de l\'allure visée au lieu de ±5 s, pour que l\'allure GPS de la montre reste dedans quand l\'effort est juste.',
+      'Montre Kadence (après mise à jour de l\'app) : pendant une course guidée, la distance parcourue et ta zone cardiaque (Z1 à Z5) à côté du temps restant.',
+    ],
+  },
+  {
     version: '1.37.0', date: '2026-11-29', title: 'Tes chaussures',
     items: [
       'Course › Mes courses › Mes chaussures : ajoute ta paire (avec les km déjà faits). Chaque nouvelle course s\'y ajoute toute seule, et l\'app te prévient à 90 % de sa durée de vie.',
