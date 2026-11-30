@@ -62,7 +62,7 @@ export function CardioCard({ vdot }) {
               <div key={x.key} style={{ alignItems: 'center' }}>
                 <span className="grow stack" style={{ gap: 2, minWidth: 0 }}>
                   <span style={{ fontSize: 15 }}>{x.label}</span>
-                  <span className="xs muted">{ch != null ? <span style={{ color: good ? 'var(--ok)' : 'var(--danger)', fontWeight: 650 }}>{ch > 0 ? '+' : '−'}{fmt(Math.abs(ch), x.digits)} en 3 mois</span> : 'Stable'}{x.stale ? ' · ancienne mesure' : ''}</span>
+                  <span className="xs muted">{ch != null ? <span style={{ color: good ? 'var(--ok)' : 'var(--danger)', fontWeight: 650 }}>{ch > 0 ? '+' : '−'}{fmt(Math.abs(ch), x.digits)} en {x.months} mois</span> : x.change == null ? 'Pas encore 2 mois de mesures' : 'Stable'}{x.stale ? ' · ancienne mesure' : ''}</span>
                 </span>
                 <Spark values={x.weeks} color={good || ch == null ? 'var(--accent)' : 'var(--danger)'} />
                 <span className="stack" style={{ gap: 0, alignItems: 'flex-end', minWidth: 64 }}>

@@ -14,8 +14,8 @@ export const CARDIO = [
   { key: 'recovery', label: 'Récupération à 1 min', unit: 'bpm', digits: 0, better: 1, recent: 30, help: 'De combien ta FC descend une minute après un effort enregistré par la montre. Plus c\'est haut, mieux c\'est.' },
 ];
 
-// For each figure: the recent value (mean of the last `recent` days), the change over about
-// 3 months (first 3 weeks against the recent value), and the weekly means for a small chart.
+// For each figure: the recent value (mean of the last `recent` days), the change since the
+// first 3 weeks of the history (1 to 4 months, `months`), and the weekly means for a small chart.
 export function cardioSummary(raw, now = Date.now()) {
   const out = [];
   for (const k of CARDIO) {
@@ -28,7 +28,9 @@ export function cardioSummary(raw, now = Date.now()) {
     const start = now - first > 60 * DAY ? mean(within(pts, first, first + 21 * DAY)) : null;
     const weeks = [];
     for (let t = now - 13 * 7 * DAY; t < now; t += 7 * DAY) { const m = mean(within(pts, t, t + 7 * DAY)); if (m != null) weeks.push(m); }
-    out.push({ ...k, value, stale: now - last.t > 21 * DAY, lastAt: last.t, change: start != null ? value - start : null, weeks });
+    // Months between the middle of the first 3 weeks and the middle of the recent window.
+    const months = start != null ? Math.max(1, Math.round((now - (k.recent * DAY) / 2 - (first + 10.5 * DAY)) / (30.4 * DAY))) : null;
+    out.push({ ...k, value, stale: now - last.t > 21 * DAY, lastAt: last.t, change: start != null ? value - start : null, months, weeks });
   }
   return out;
 }
