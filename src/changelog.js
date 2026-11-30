@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.40.2', date: '2026-11-30', title: 'Doublons bloqués à la source',
+    items: [
+      'La base refuse maintenant toute course qui démarre à moins de 3 minutes d\'une course déjà enregistrée, d\'où qu\'elle vienne (montre, Apple Santé, Strava, saisie). Une course ne peut plus apparaître deux fois.',
+    ],
+  },
+  {
     version: '1.40.1', date: '2026-11-30', title: 'Plus de course en double',
     items: [
       'Une course faite avec la montre n\'est plus enregistrée une deuxième fois par l\'import Apple Santé quand les deux arrivent en même temps à l\'ouverture de l\'app.',

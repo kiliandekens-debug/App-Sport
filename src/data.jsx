@@ -153,9 +153,15 @@ export async function saveRunProfile(profile) {
 }
 
 export async function saveRunLog(log) {
-  const { data, error } = await supabase.from('run_logs').insert(log).select('*').single();
+  const { data, error } = await supabase.from('run_logs').insert(log).select('*');
   if (error) throw error;
-  return data;
+  if (data?.length) return data[0];
+  // Skipped by the database: a run starting within 3 min is already logged. Return that one.
+  const t = new Date(log.done_at).getTime();
+  const { data: near, error: e2 } = await supabase.from('run_logs').select('*')
+    .gte('done_at', new Date(t - 3 * 60000).toISOString()).lte('done_at', new Date(t + 3 * 60000).toISOString()).limit(1);
+  if (e2) throw e2;
+  return near?.[0] || null;
 }
 
 export async function deleteRunLog(id) {
