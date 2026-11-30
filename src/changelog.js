@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.39.1', date: '2026-11-30', title: 'Petit correctif',
+    items: [
+      'Cœur et forme : l\'évolution indique la vraie durée comparée (« en 2 mois », « en 4 mois »…) au lieu de toujours « en 3 mois ».',
+      'Cœur et forme : avec moins de 2 mois de mesures, la ligne dit « Pas encore 2 mois de mesures » au lieu de « Stable ».',
+    ],
+  },
+  {
     version: '1.39.0', date: '2026-11-29', title: 'Cœur et forme',
     items: [
       'Progrès › Cœur et forme (app iPhone, après mise à jour) : ta VO2 max, ta FC au repos, ta variabilité cardiaque, ta FC moyenne en marche et ta récupération à 1 min, lues dans Apple Santé, avec leur évolution sur 3 mois. Ces valeurs restent sur ton iPhone.',
