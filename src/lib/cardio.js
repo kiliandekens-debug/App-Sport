@@ -49,3 +49,18 @@ export function readiness(raw, now = Date.now()) {
   if (!reasons.length) return null;
   return { text: `Ces derniers jours : ${reasons.join(', ')}. Ton corps récupère moins bien que d'habitude : garde la séance du jour facile, ou décale la séance dure d'un jour.` };
 }
+
+// Resting heart rate kept on this device after each Apple Health reading (never sent to the
+// servers): heart rate zones on the reserve, on the run detail and on the watch.
+const REST = 'app-sport-hr-rest';
+export function keepRestHr(raw, now = Date.now()) {
+  const r = cardioSummary(raw, now).find((x) => x.key === 'resting');
+  if (!r || r.stale) return;
+  try { localStorage.setItem(REST, JSON.stringify({ v: Math.round(r.value), t: now })); } catch { /* private mode */ }
+}
+export function storedRestHr(now = Date.now()) {
+  try {
+    const x = JSON.parse(localStorage.getItem(REST) || 'null');
+    return x && x.v > 30 && x.v < 110 && now - x.t < 60 * DAY ? x.v : null;
+  } catch { return null; }
+}

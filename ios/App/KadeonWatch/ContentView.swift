@@ -136,10 +136,11 @@ struct HeartPill: View {
 struct ZoneHeart: View {
     var bpm: Double
     var hrMax: Double?
+    var hrRest: Double? = nil
     var size: CGFloat = 14
 
     var body: some View {
-        let z = hrZone(bpm, max: hrMax)
+        let z = hrZone(bpm, max: hrMax, rest: hrRest)
         HStack(spacing: 3) {
             Image(systemName: bpm > 0 ? "heart.fill" : "heart.slash")
                 .foregroundStyle(bpm > 0 ? Color.red : Color.secondary)
@@ -1091,7 +1092,7 @@ struct RunMetrics: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 2)
-                ZoneHeart(bpm: r.heartRate, hrMax: r.run?.hrMax ?? store.runs.first?.hrMax, size: 14)
+                ZoneHeart(bpm: r.heartRate, hrMax: r.run?.hrMax ?? store.runs.first?.hrMax, hrRest: r.run?.hrRest ?? store.runs.first?.hrRest, size: 14)
             }
             .padding(.top, 3)
         }
@@ -1157,7 +1158,7 @@ struct RunMetrics: View {
                 Text("bpm")
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
-                if let z = hrZone(r.heartRate, max: store.runs.first?.hrMax) {
+                if let z = bigZone(r) {
                     Text("Zone \(z)")
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .foregroundStyle(.black)
@@ -1166,8 +1167,13 @@ struct RunMetrics: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(r.heartRate > 0 ? "Fréquence cardiaque \(Int(r.heartRate))" : "Fréquence cardiaque indisponible")
+            .accessibilityLabel(r.heartRate > 0 ? "Fréquence cardiaque \(Int(r.heartRate))\(bigZone(r).map { ", zone \($0)" } ?? "")" : "Fréquence cardiaque indisponible")
         }
+    }
+
+    /// Zone of the live heart rate, from the run being done (else the first run sent by the iPhone).
+    private func bigZone(_ r: RunManager) -> Int? {
+        hrZone(r.heartRate, max: r.run?.hrMax ?? store.runs.first?.hrMax, rest: r.run?.hrRest ?? store.runs.first?.hrRest)
     }
 
     // Every step done: the totals, and Terminer at hand.

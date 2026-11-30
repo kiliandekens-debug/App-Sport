@@ -16,6 +16,7 @@ import { saveRunLog } from './data.jsx';
 import { TEMPLATES, templateSession, summaryOf } from './lib/treadmill.js';
 import { buildTrack, hrMaxOf } from './lib/track.js';
 import { hasHealthConsent } from './beta.js';
+import { storedRestHr } from './lib/cardio.js';
 
 const SEQ = 'app-sport-watch-seq';
 const readSeq = () => { try { return Number(localStorage.getItem(SEQ)) || 0; } catch { return 0; } };
@@ -44,9 +45,11 @@ export function watchRuns(data) {
   if (!data?.runProfile) return [];
   const today = ymd(new Date());
   // Max heart rate seen in the runs with a trace: the watch shows the zone (Z1…Z5) while running.
+  // With the resting heart rate read in Apple Health, the zones are taken on the reserve.
   const hrMax = hrMaxOf(data.allLogs || data.runLogs || []);
+  const hrRest = hrMax ? storedRestHr() : null;
   return buildPlan(data.runProfile, data.runLogs, data.workouts).weeks.flat()
-    .filter((x) => !x.done && !x.off && x.ymd >= today).slice(0, 7).map((x) => ({ ...guidedRun(x), ...(hrMax ? { hrMax } : {}) }));
+    .filter((x) => !x.done && !x.off && x.ymd >= today).slice(0, 7).map((x) => ({ ...guidedRun(x), ...(hrMax ? { hrMax } : {}), ...(hrRest ? { hrRest } : {}) }));
 }
 
 // Guided tapis sessions (12-3-30…), at the level reached, for the watch's Tapis card.

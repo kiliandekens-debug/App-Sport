@@ -10,7 +10,8 @@ import { loadTrack, loadTracks, saveRunDetail } from './data.jsx';
 import { isNative, healthTrackFor } from './native.js';
 import { useUi } from './ui.jsx';
 import { ensureHealthConsent } from './beta.js';
-import { EFFORTS, HR_ZONES, hrZones, hrMaxOf, effortRank, gradeFactor, sameRoute } from './lib/track.js';
+import { storedRestHr } from './lib/cardio.js';
+import { EFFORTS, hrCuts, hrZones, hrMaxOf, effortRank, gradeFactor, sameRoute } from './lib/track.js';
 
 const pct = (x) => `${Math.round(x * 100)} %`;
 
@@ -163,7 +164,9 @@ export function RunDetail({ l, data }) {
   const km = Number(l.distance_km);
   const moving = st?.moving_s || l.duration_s;
   const hrMax = Math.max(hrMaxOf(data.allLogs) || 0, st?.hr_max || 0) || null;
-  const zones = track ? hrZones(track, hrMax) : null;
+  const hrRest = storedRestHr();
+  const cuts = hrCuts(hrMax, hrRest);
+  const zones = track ? hrZones(track, hrMax, hrRest) : null;
   // Grade-adjusted pace, shown only when the slopes change it by 3 s/km or more.
   const gf = track ? gradeFactor(track) : null;
   const gap = gf && km && Math.abs(moving / km - moving / (km * gf)) >= 3 ? moving / (km * gf) : null;
@@ -275,9 +278,9 @@ export function RunDetail({ l, data }) {
       {zones && (
         <section className="stack" style={{ gap: 10 }}>
           <h2 className="sec-title">Zones de fréquence cardiaque</h2>
-          <span className="xs muted">D'après ta FC max observée : {hrMax} bpm.</span>
+          <span className="xs muted">{hrRest ? `D'après ta FC max observée (${hrMax} bpm) et ta FC au repos (${hrRest} bpm, Apple Santé).` : `D'après ta FC max observée : ${hrMax} bpm.`}</span>
           <Zones shares={zones} names={['Z1', 'Z2', 'Z3', 'Z4', 'Z5']}
-            ranges={HR_ZONES.map(([a, b], i) => (i === 0 ? `< ${Math.round(b * hrMax)}` : i === 4 ? `> ${Math.round(a * hrMax)}` : `${Math.round(a * hrMax)}–${Math.round(b * hrMax) - 1}`))} />
+            ranges={[0, 1, 2, 3, 4].map((i) => (i === 0 ? `< ${cuts[0]}` : i === 4 ? `> ${cuts[3] - 1}` : `${cuts[i - 1]}–${cuts[i] - 1}`))} />
         </section>
       )}
 

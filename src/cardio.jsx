@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './components.jsx';
 import { cardioHealth, isNative } from './native.js';
-import { CARDIO, cardioSummary, readiness } from './lib/cardio.js';
+import { CARDIO, cardioSummary, readiness, keepRestHr } from './lib/cardio.js';
 
 const LINKED = 'app-sport-cardio';
 const linked = () => { try { return localStorage.getItem(LINKED) === '1'; } catch { return false; } };
@@ -16,7 +16,7 @@ export function useCardio() {
   const read = async () => {
     setState((s) => ({ ...s, loading: true }));
     const raw = await cardioHealth(120);
-    if (raw) setLinked();
+    if (raw) { setLinked(); keepRestHr(raw); }
     setState({ raw, loading: false, tried: true });
   };
   useEffect(() => { if (cardioPossible() && linked()) read(); }, []); // eslint-disable-line react-hooks/exhaustive-deps

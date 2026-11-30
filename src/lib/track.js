@@ -255,16 +255,24 @@ export function buildTrack(raw, { distanceKm = null } = {}) {
   return { track, stats, distance_km: d > 0 ? Math.round(d / 10) / 100 : null };
 }
 
-// Time spent in each heart rate zone (5 zones, % of max heart rate: 60/70/80/90).
+// Heart rate zones (5 zones, cuts at 60 / 70 / 80 / 90 %). With a resting heart rate the cuts
+// are taken on the heart rate reserve (Karvonen: rest + share × (max − rest)), which places a
+// footing lower than the max alone; else on the max heart rate.
 export const HR_ZONES = [[0, 0.6], [0.6, 0.7], [0.7, 0.8], [0.8, 0.9], [0.9, 2]];
-export function hrZones(track, hrMax) {
-  if (!track?.hr || !hrMax) return null;
+export function hrCuts(hrMax, hrRest = null) {
+  if (!hrMax) return null;
+  const r = hrRest > 0 && hrRest < hrMax - 20 ? hrRest : 0;
+  return [0.6, 0.7, 0.8, 0.9].map((f) => Math.round(r + f * (hrMax - r)));
+}
+export const zoneOf = (h, cuts) => { const i = cuts.findIndex((c) => h < c); return i < 0 ? 4 : i; };
+export function hrZones(track, hrMax, hrRest = null) {
+  const cuts = hrCuts(hrMax, hrRest);
+  if (!track?.hr || !cuts) return null;
   const secs = [0, 0, 0, 0, 0];
   for (let i = 1; i < track.t.length; i++) {
     const h = track.hr[i];
     if (!h) continue;
-    const z = HR_ZONES.findIndex(([a, b]) => h / hrMax >= a && h / hrMax < b);
-    if (z >= 0) secs[z] += track.t[i] - track.t[i - 1];
+    secs[zoneOf(h, cuts)] += track.t[i] - track.t[i - 1];
   }
   const tot = secs.reduce((a, b) => a + b, 0);
   return tot ? secs.map((s) => s / tot) : null;

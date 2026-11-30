@@ -198,6 +198,8 @@ struct WRun: Codable, Equatable, Hashable, Identifiable {
     var activity: String?
     /// Highest heart rate seen in the runs with a trace (bpm), for the heart rate zone shown while running.
     var hrMax: Double?
+    /// Resting heart rate read in Apple Health on the iPhone (bpm), for zones on the heart rate reserve.
+    var hrRest: Double?
 
     var id: String { key }
     var indoor: Bool { activity == "treadmill" || activity == "incline_walk" }
@@ -271,15 +273,17 @@ func fmtPace(_ secPerKm: Double) -> String {
     return mmss(Int(secPerKm.rounded()))
 }
 
-/// 3420 m → "3,42".
-/// Heart rate zone 1…5 from the share of the max heart rate (same cuts as HR_ZONES in
-/// src/lib/track.js: 60 / 70 / 80 / 90 %), or nil without a max or a reading.
-func hrZone(_ bpm: Double, max: Double?) -> Int? {
+/// Heart rate zone 1…5 (same cuts as hrCuts in src/lib/track.js: 60 / 70 / 80 / 90 %).
+/// With a resting heart rate, the cuts are taken on the heart rate reserve (Karvonen:
+/// rest + share × (max − rest)), else on the max heart rate alone. nil without a max or a reading.
+func hrZone(_ bpm: Double, max: Double?, rest: Double? = nil) -> Int? {
     guard let m = max, m > 0, bpm > 0 else { return nil }
-    let r = bpm / m
-    return r < 0.6 ? 1 : r < 0.7 ? 2 : r < 0.8 ? 3 : r < 0.9 ? 4 : 5
+    let r0 = (rest ?? 0) > 0 && (rest ?? 0) < m - 20 ? rest! : 0
+    let cut = { (f: Double) in r0 + f * (m - r0) }
+    return bpm < cut(0.6) ? 1 : bpm < cut(0.7) ? 2 : bpm < cut(0.8) ? 3 : bpm < cut(0.9) ? 4 : 5
 }
 
+/// 3420 m → "3,42".
 func fmtKm(_ meters: Double) -> String {
     String(format: "%.2f", max(0, meters) / 1000).replacingOccurrences(of: ".", with: ",")
 }
