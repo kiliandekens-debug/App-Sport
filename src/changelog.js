@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.40.1', date: '2026-11-30', title: 'Plus de course en double',
+    items: [
+      'Une course faite avec la montre n\'est plus enregistrée une deuxième fois par l\'import Apple Santé quand les deux arrivent en même temps à l\'ouverture de l\'app.',
+      'Import Apple Santé ou Strava : une course présente deux fois dans ce qui est importé n\'est gardée qu\'une fois.',
+    ],
+  },
+  {
     version: '1.40.0', date: '2026-11-30', title: 'Récupération et météo',
     items: [
       'Récupération en retard et séance dure dans les 3 jours : un bouton sur l\'accueil allège le plan en un geste (les séances dures deviennent des footings faciles). Tu peux annuler dans Course.',

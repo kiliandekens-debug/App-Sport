@@ -216,26 +216,56 @@ export async function deleteRunProfile() {
 
 // Adds runs from Strava or Apple Health, skipping those already logged (same start within 3
 // minutes). A run already logged without its detail gets it (trace, splits, heart rate).
-export async function importRuns(runs, existing, onProgress) {
-  const same = (r) => existing.find((l) => Math.abs(new Date(l.done_at).getTime() - new Date(r.done_at).getTime()) < 3 * 60000);
-  const todo = runs.filter((r) => !same(r));
-  const fill = runs.map((r) => [r, same(r)]).filter(([r, l]) => l && r.stats && !l.stats);
-  const step = 20;
-  for (let i = 0; i < todo.length; i += step) {
-    const { error } = await supabase.from('run_logs').insert(todo.slice(i, i + step));
-    if (error) throw error;
-    onProgress?.(Math.min(i + step, todo.length), todo.length + fill.length);
-  }
-  for (let i = 0; i < fill.length; i++) {
-    const [r, l] = fill[i];
-    const patch = { stats: r.stats, track: r.track };
-    if (l.elevation_m == null && r.elevation_m != null) patch.elevation_m = r.elevation_m;
-    if (l.avg_hr == null && r.avg_hr != null) patch.avg_hr = r.avg_hr;
-    const { error } = await supabase.from('run_logs').update(patch).eq('id', l.id);
-    if (error) throw error;
-    onProgress?.(todo.length + i + 1, todo.length + fill.length);
-  }
-  return { added: todo.length, skipped: runs.length - todo.length, enriched: fill.length };
+// Run logs are written one writer at a time (watch run, Apple Health import, Strava import):
+// at launch the watch run and the Apple Health import used to run together, each checking a
+// list loaded before the other had saved, and the same run was logged twice.
+let runWrites = Promise.resolve();
+export function withRunLock(fn) {
+  const p = runWrites.then(fn, fn);
+  runWrites = p.catch(() => {});
+  return p;
+}
+
+// Runs already in the database around these start times (±5 min), read fresh before writing.
+export async function logsAround(times) {
+  if (!times.length) return [];
+  const ms = times.map((t) => new Date(t).getTime());
+  const from = new Date(Math.min(...ms) - 5 * 60000).toISOString();
+  const to = new Date(Math.max(...ms) + 5 * 60000).toISOString();
+  const { data, error } = await supabase.from('run_logs').select('id,done_at,stats,elevation_m,avg_hr').gte('done_at', from).lte('done_at', to);
+  if (error) throw error;
+  return data || [];
+}
+
+const NEAR = 3 * 60000;
+export const sameStart = (a, b) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) < NEAR;
+
+export function importRuns(runs, existing, onProgress) {
+  return withRunLock(async () => {
+    const known = [...existing, ...(await logsAround(runs.map((r) => r.done_at)))];
+    const same = (r) => known.find((l) => sameStart(l.done_at, r.done_at));
+    // The same run twice in what is imported (Apple Health can hold it from two sources): once.
+    const todo = [];
+    for (const r of runs) if (!same(r) && !todo.some((x) => sameStart(x.done_at, r.done_at))) todo.push(r);
+    const fill = runs.map((r) => [r, same(r)]).filter(([r, l]) => l && r.stats && !l.stats)
+      .filter(([, l], i, all) => all.findIndex(([, m]) => m.id === l.id) === i);
+    const step = 20;
+    for (let i = 0; i < todo.length; i += step) {
+      const { error } = await supabase.from('run_logs').insert(todo.slice(i, i + step));
+      if (error) throw error;
+      onProgress?.(Math.min(i + step, todo.length), todo.length + fill.length);
+    }
+    for (let i = 0; i < fill.length; i++) {
+      const [r, l] = fill[i];
+      const patch = { stats: r.stats, track: r.track };
+      if (l.elevation_m == null && r.elevation_m != null) patch.elevation_m = r.elevation_m;
+      if (l.avg_hr == null && r.avg_hr != null) patch.avg_hr = r.avg_hr;
+      const { error } = await supabase.from('run_logs').update(patch).eq('id', l.id);
+      if (error) throw error;
+      onProgress?.(todo.length + i + 1, todo.length + fill.length);
+    }
+    return { added: todo.length, skipped: runs.length - todo.length, enriched: fill.length };
+  });
 }
 
 // Adds the detail (trace, splits, curves) to a run already logged.

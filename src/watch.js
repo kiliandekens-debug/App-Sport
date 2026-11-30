@@ -12,7 +12,7 @@ import { incrementOf, muscleOf } from './lib/exercises.js';
 import { supabase, supabaseUrl, supabaseKey } from './supabase.js';
 import { fmtKg } from './lib/stats.js';
 import { watchWorkout, guidedRun, buildPlan, runVerdict, ymd } from './lib/running.js';
-import { saveRunLog } from './data.jsx';
+import { saveRunLog, withRunLock, logsAround, sameStart } from './data.jsx';
 import { TEMPLATES, templateSession, summaryOf } from './lib/treadmill.js';
 import { buildTrack, hrMaxOf } from './lib/track.js';
 import { hasHealthConsent } from './beta.js';
@@ -62,10 +62,16 @@ export function watchWalks(data) {
 
 // A run recorded by Kadence on the watch: saved as a run log, linked to its session of the
 // plan, with the verdict against the plan from the watch's own splits (one per step).
-async function saveWatchRun(a, data) {
-  if (!(a.meters > 50) || !(a.secs > 30)) return;
+function saveWatchRun(a, data) {
+  if (!(a.meters > 50) || !(a.secs > 30)) return Promise.resolve();
+  return withRunLock(() => saveWatchRunNow(a, data));
+}
+
+async function saveWatchRunNow(a, data) {
   const done = new Date(a.start);
-  if (data.allLogs.some((l) => Math.abs(new Date(l.done_at).getTime() - done.getTime()) < 3 * 60000)) return;
+  if (data.allLogs.some((l) => sameStart(l.done_at, done))) return;
+  // Read again from the database: the Apple Health import may have saved it meanwhile.
+  if ((await logsAround([done])).some((l) => sameStart(l.done_at, done))) return;
   if (a.activity && a.activity !== 'run') {
     // Tapis or incline walk: speed, incline and paliers set on the watch; D+ from them.
     const segs = Array.isArray(a.segments) ? a.segments.filter((x) => x.secs > 0).map((x) => ({ secs: Math.round(x.secs), speed: Number(x.speed) || 0, incline: Number(x.incline) || 0 })) : [];
