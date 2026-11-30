@@ -4,6 +4,8 @@
 const DAY = 86400000;
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 const within = (pts, from, to = Infinity) => pts.filter((p) => p.t >= from && p.t < to).map((p) => p.v);
+// 5.67 h → « 5 h 40 ».
+const hm = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 
 // What each figure means, which way is better, and how it is shown.
 export const CARDIO = [
@@ -11,6 +13,7 @@ export const CARDIO = [
   { key: 'resting', label: 'FC au repos', unit: 'bpm', digits: 0, better: -1, recent: 7, help: 'Plus basse quand le cœur est entraîné. Une hausse de 5 bpm ou plus signale souvent fatigue, maladie ou manque de sommeil.' },
   { key: 'hrv', label: 'Variabilité cardiaque', unit: 'ms', digits: 0, better: 1, recent: 7, help: 'À comparer seulement à ta propre normale : plus haute quand tu récupères bien.' },
   { key: 'walking', label: 'FC moyenne en marche', unit: 'bpm', digits: 0, better: -1, recent: 14, help: 'Baisse quand la forme progresse.' },
+  { key: 'sleep', label: 'Sommeil', unit: 'par nuit', digits: 1, better: 1, recent: 7, help: 'Temps endormi chaque nuit, enregistré par la montre ou l\'iPhone. Plusieurs nuits courtes d\'affilée freinent la récupération.' },
   { key: 'recovery', label: 'Récupération à 1 min', unit: 'bpm', digits: 0, better: 1, recent: 30, help: 'De combien ta FC descend une minute après un effort enregistré par la montre. Plus c\'est haut, mieux c\'est.' },
 ];
 
@@ -35,7 +38,7 @@ export function cardioSummary(raw, now = Date.now()) {
   return out;
 }
 
-// Readiness of the day from resting heart rate and variability against the person's own
+// Readiness of the day from resting heart rate, variability and sleep against the person's own
 // normal (the 60 days before the last 3): a warning only when the signal is clear.
 export function readiness(raw, now = Date.now()) {
   const rest = (raw?.resting || []).filter((p) => Number.isFinite(p.v));
@@ -46,6 +49,11 @@ export function readiness(raw, now = Date.now()) {
   const reasons = [];
   if (r3 != null && rb.length >= 14 && r3 - mean(rb) >= 5) reasons.push(`FC au repos à ${Math.round(r3)} bpm, ${Math.round(r3 - mean(rb))} de plus que ta normale`);
   if (h3 != null && hb.length >= 14 && h3 < mean(hb) * 0.85) reasons.push(`variabilité cardiaque ${Math.round((1 - h3 / mean(hb)) * 100)} % sous ta normale`);
+  // Short nights: the last 3 under 6 h on average, and 1 h under the usual when known.
+  const sleep = (raw?.sleep || []).filter((p) => Number.isFinite(p.v) && p.v > 0);
+  const s3 = within(sleep, now - 3 * DAY), sb = base(sleep);
+  const sMean = mean(s3);
+  if (s3.length >= 2 && sMean < 6 && (sb.length < 14 || sMean <= mean(sb) - 1)) reasons.push(`nuits courtes (${hm(sMean)} en moyenne sur les ${s3.length} dernières)`);
   if (!reasons.length) return null;
   return { text: `Ces derniers jours : ${reasons.join(', ')}. Ton corps récupère moins bien que d'habitude : garde la séance du jour facile, ou décale la séance dure d'un jour.` };
 }

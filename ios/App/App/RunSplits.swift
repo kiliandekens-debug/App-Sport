@@ -51,7 +51,8 @@ enum RunSplits {
 /// Heart and fitness figures saved in Apple Health by the Apple Watch (see src/native.js
 /// cardioHealth): one value per day (average of the day), over the last `days` days.
 /// VO2 max (ml/kg/min), resting heart rate, heart rate variability (SDNN, ms), walking heart
-/// rate average and heart rate recovery after one minute (bpm). Read only, nothing is saved.
+/// rate average and heart rate recovery after one minute (bpm), hours of sleep per night.
+/// Read only, nothing is saved.
 enum CardioHealth {
     private static let store = HKHealthStore()
 
@@ -69,7 +70,8 @@ enum CardioHealth {
 
     static func read(days: Int) async -> [String: Any] {
         guard HKHealthStore.isHealthDataAvailable() else { return ["available": false] }
-        let types: [HKObjectType] = kinds.compactMap { HKQuantityType.quantityType(forIdentifier: $0.1) }
+        var types: [HKObjectType] = kinds.compactMap { HKQuantityType.quantityType(forIdentifier: $0.1) }
+        if let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) { types.append(sleepType) }
         try? await store.requestAuthorization(toShare: [], read: Set(types))
 
         let cal = Calendar.current
@@ -98,6 +100,38 @@ enum CardioHealth {
             }
             out[key] = points
         }
+        out["sleep"] = await sleep(from: start, to: end)
         return out
+    }
+
+    /// Hours asleep per day (every sleep stage, not in bed or awake), counted on the day the
+    /// sleep ends: a night from 23:30 to 7:00 belongs to the morning. Overlapping samples (iPhone
+    /// and watch both recording) are merged so that they count once.
+    private static func sleep(from start: Date, to end: Date) async -> [[String: Double]] {
+        guard let type = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
+        let samples: [HKCategorySample] = await withCheckedContinuation { c in
+            let q = HKSampleQuery(sampleType: type, predicate: HKQuery.predicateForSamples(withStart: start, end: end, options: []),
+                                  limit: HKObjectQueryNoLimit,
+                                  sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { _, found, _ in
+                c.resume(returning: (found as? [HKCategorySample]) ?? [])
+            }
+            store.execute(q)
+        }
+        // HKCategoryValueSleepAnalysis: 1 asleep (unspecified), 3 core, 4 deep, 5 REM (0 in bed, 2 awake).
+        let asleep: Set<Int> = [1, 3, 4, 5]
+        var merged: [(Date, Date)] = []
+        for s in samples where asleep.contains(s.value) {
+            if let last = merged.last, s.startDate <= last.1 {
+                merged[merged.count - 1].1 = max(last.1, s.endDate)
+            } else {
+                merged.append((s.startDate, s.endDate))
+            }
+        }
+        let cal = Calendar.current
+        var perDay: [Date: Double] = [:]
+        for (a, b) in merged where b > a {
+            perDay[cal.startOfDay(for: b), default: 0] += b.timeIntervalSince(a) / 3600
+        }
+        return perDay.keys.sorted().map { ["t": $0.timeIntervalSince1970 * 1000, "v": perDay[$0] ?? 0] }
     }
 }

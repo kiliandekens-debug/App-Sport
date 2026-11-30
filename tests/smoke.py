@@ -177,7 +177,8 @@ with sync_playwright() as p:
             'vo2max': [{'t': nowms - i * 4 * DAYMS, 'v': 44.0 - i * 0.05} for i in range(30)],
             'resting': [{'t': nowms - i * DAYMS, 'v': (58 if i < 3 else 52)} for i in range(110)],
             'hrv': [{'t': nowms - i * DAYMS, 'v': (38 if i < 3 else 55)} for i in range(110)],
-            'walking': [{'t': nowms - i * DAYMS, 'v': 95 + i * 0.05} for i in range(110)]}
+            'walking': [{'t': nowms - i * DAYMS, 'v': 95 + i * 0.05} for i in range(110)],
+            'sleep': [{'t': nowms - i * DAYMS, 'v': (5.2 if i < 3 else 7.4)} for i in range(110)]}
     pg = b.new_page(viewport={'width': 390, 'height': 844})
     pg.on('pageerror', lambda e: errors.append(f'cardio PAGEERR {e}'))
     pg.route(re.compile(r'.*supabase\.co/.*'), handle)
@@ -189,6 +190,7 @@ with sync_playwright() as p:
     txt = card.inner_text()
     check('VO2 max' in txt and '43,8' in txt and 'FC au repos' in txt and 'Variabilité' in txt, 'cardio figures shown')
     check('récupère moins bien' in txt, 'cardio readiness warning from resting HR and HRV')
+    check('Sommeil' in txt and 'nuits courtes (5 h 12' in txt, 'sleep shown and short nights in the warning')
     card.scroll_into_view_if_needed(); pg.screenshot(path=f'{SHOTS}/flow-cardio.png')
     pg.goto(BASE + '/'); pg.wait_for_timeout(1500)
     check(pg.locator('[aria-label="Récupération"]').count() == 1, 'home shows the recovery warning once linked')

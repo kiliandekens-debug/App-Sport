@@ -68,7 +68,7 @@ export function CardioCard({ vdot, profile = null, better = null }) {
                 </span>
                 <Spark values={x.weeks} color={good || ch == null ? 'var(--accent)' : 'var(--danger)'} />
                 <span className="stack" style={{ gap: 0, alignItems: 'flex-end', minWidth: 64 }}>
-                  <span className="display" style={{ fontWeight: 650 }}>{fmt(x.value, x.digits)}</span>
+                  <span className="display" style={{ fontWeight: 650 }}>{x.key === 'sleep' ? `${Math.floor(Math.round(x.value * 60) / 60)} h ${String(Math.round(x.value * 60) % 60).padStart(2, '0')}` : fmt(x.value, x.digits)}</span>
                   <span className="xs muted">{x.unit}</span>
                 </span>
               </div>
