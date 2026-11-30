@@ -6,6 +6,17 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.40.0', date: '2026-11-30', title: 'Récupération et météo',
+    items: [
+      'Récupération en retard et séance dure dans les 3 jours : un bouton sur l\'accueil allège le plan en un geste (les séances dures deviennent des footings faciles). Tu peux annuler dans Course.',
+      'Cœur et forme (app iPhone, après mise à jour) : ton sommeil d\'Apple Santé. Plusieurs nuits courtes d\'affilée déclenchent aussi l\'alerte de récupération.',
+      'Ta VO2 max monte nettement alors que ton niveau de course n\'a pas bougé depuis 6 semaines : le coach te propose un test pour mettre tes allures à jour.',
+      'Zones cardiaques calculées avec ta FC au repos (méthode de Karvonen) quand elle est lue dans Apple Santé : des zones plus justes dans la fiche d\'une course et sur la montre.',
+      'Météo de ta prochaine sortie (aujourd\'hui ou demain) à ton heure habituelle : allures conseillées plus lentes quand il fait chaud, conseils par vent fort, froid ou pluie.',
+      'Montre : la zone cardiaque est aussi annoncée par VoiceOver sur le grand écran.',
+    ],
+  },
+  {
     version: '1.39.1', date: '2026-11-30', title: 'Petit correctif',
     items: [
       'Cœur et forme : l\'évolution indique la vraie durée comparée (« en 2 mois », « en 4 mois »…) au lieu de toujours « en 3 mois ».',
