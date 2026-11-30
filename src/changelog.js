@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.40.3', date: '2026-11-30', title: 'Montre : effort plus lisible',
+    items: [
+      'Montre Kadence (après mise à jour de l\'app) : pendant un effort, le temps restant et l\'allure s\'affichent en grand, à la même taille. L\'allure est verte dans la cible, jaune en dehors, et le ✓ ou la flèche est à côté du titre. La FC est en grand en bas, avec sa zone et la distance.',
+    ],
+  },
+  {
     version: '1.40.2', date: '2026-11-30', title: 'Doublons bloqués à la source',
     items: [
       'La base refuse maintenant toute course qui démarre à moins de 3 minutes d\'une course déjà enregistrée, d\'où qu\'elle vienne (montre, Apple Santé, Strava, saisie). Une course ne peut plus apparaître deux fois.',

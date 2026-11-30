@@ -1056,46 +1056,74 @@ struct RunMetrics: View {
         .overlay { toasts(r) }
     }
 
-    // A step with a pace to hold (or an easy part): the pace first, then what to do.
+    // A step with a pace to hold (or an easy part), option B: the time left and the pace in two
+    // big lines of the same size, the in-target check in the title, the heart rate below.
     private func guided(_ r: RunManager, _ st: WRunStep) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(header(r, st))
-                .font(.system(size: 17, weight: .bold, design: .rounded))
-                .foregroundStyle(r.phase == .paused ? warn : phaseColor(st.phase))
+        let left = mmss(Int(r.stepLeft.rounded(.up)))
+        let state = paceState(r, st)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 5) {
+                Text(header(r, st))
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(r.phase == .paused ? warn : phaseColor(st.phase))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let state, r.phase != .paused {
+                    Image(systemName: state == .inside ? "checkmark.circle.fill" : state == .tooFast ? "arrow.down.circle.fill" : "arrow.up.circle.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(state == .inside ? go : warn)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(header(r, st))\(state.map { $0 == .inside ? ", dans la cible" : $0 == .tooFast ? ", ralentis" : ", accélère" } ?? "")")
+
+            Text("RESTE")
+                .font(.system(size: 11, weight: .heavy, design: .rounded))
+                .foregroundStyle(.secondary)
+                .padding(.top, 3)
+            BigValue(value: left, size: 44, color: phaseColor(st.phase), countsDown: true)
+                .accessibilityLabel("\(left) restantes")
+
+            Rectangle().fill(line).frame(height: 0.5).padding(.vertical, 4)
+
+            Text(st.fast > 0 ? "ALLURE · CIBLE \(paceQ(st.fast))–\(paceQ(st.slow))" : "ALLURE")
+                .font(.system(size: 11, weight: .heavy, design: .rounded))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            BigValue(value: bigPace(r.pace), unit: "/km", size: 50)
-            status(r, st)
-            if st.fast > 0 {
-                Text("Cible \(paceQ(st.fast))–\(paceQ(st.slow))/km")
+            BigValue(value: bigPace(r.pace), unit: "/km", size: 44,
+                     color: state == nil ? Color.white : state == .inside ? go : warn)
+            if st.fast == 0, !st.hint.isEmpty {
+                Text(st.hint)
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(phaseColor(st.phase))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+
+            Spacer(minLength: 2)
+            HStack(alignment: .center) {
+                ZoneHeart(bpm: r.heartRate, hrMax: r.run?.hrMax ?? store.runs.first?.hrMax, hrRest: r.run?.hrRest ?? store.runs.first?.hrRest, size: 23)
+                Spacer(minLength: 4)
+                Text("\(fmtKm(r.meters)) km")
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            Spacer(minLength: 2)
-            Rectangle().fill(line).frame(height: 0.5)
-            HStack(alignment: .firstTextBaseline) {
-                Image(systemName: "stopwatch")
-                    .font(.system(size: 14, weight: .semibold))
-                Text(mmss(Int(r.stepLeft.rounded(.up))))
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .accessibilityLabel("\(mmss(Int(r.stepLeft.rounded(.up)))) restantes")
-                Spacer(minLength: 2)
-                Text("\(fmtKm(r.meters)) km")
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Spacer(minLength: 2)
-                ZoneHeart(bpm: r.heartRate, hrMax: r.run?.hrMax ?? store.runs.first?.hrMax, hrRest: r.run?.hrRest ?? store.runs.first?.hrRest, size: 14)
-            }
-            .padding(.top, 3)
         }
+    }
+
+    private enum PaceState { case inside, tooFast, tooSlow }
+
+    /// Where the live pace is against the step's target band; nil without a band or a pace yet.
+    private func paceState(_ r: RunManager, _ st: WRunStep) -> PaceState? {
+        guard st.fast > 0, r.pace > 0 else { return nil }
+        if r.pace < st.fast { return .tooFast }
+        if r.pace > st.slow { return .tooSlow }
+        return .inside
     }
 
     // Recovery: the time left in blue, what comes next, and a way to skip it.
@@ -1244,31 +1272,6 @@ struct RunMetrics: View {
     }
 
     // « ✓ Dans la cible », « ↓ Ralentis », « ↑ Accélère », or how it should feel.
-    @ViewBuilder private func status(_ r: RunManager, _ st: WRunStep) -> some View {
-        if st.fast > 0, r.pace > 0 {
-            let fast = r.pace < st.fast
-            let slow = r.pace > st.slow
-            HStack(spacing: 5) {
-                Image(systemName: fast ? "arrow.down" : slow ? "arrow.up" : "checkmark.circle.fill")
-                    .font(.system(size: 16, weight: .bold))
-                Text(fast ? "Ralentis" : slow ? "Accélère" : "Dans la cible")
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(fast || slow ? warn : go)
-        } else if st.fast > 0 {
-            Text("Allure en calcul…")
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
-                .foregroundStyle(.secondary)
-        } else if !st.hint.isEmpty {
-            Text(st.hint)
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .foregroundStyle(phaseColor(st.phase))
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-        }
-    }
-
     private func header(_ r: RunManager, _ st: WRunStep) -> String {
         if r.phase == .paused { return r.autoPaused ? "Pause auto" : "En pause" }
         if st.phase == "work" {
