@@ -324,6 +324,26 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Je vais mieux, reprendre le plan').click(); pg.wait_for_timeout(1200)
     check(not (T['run_profile'][-1].get('pauses') or []), 'pause ended')
 
+    # 1.40.0: recovery lagging (Apple Health, faked) and a hard run within 3 days: one tap lightens the plan.
+    pr = b.new_page(viewport={'width': 390, 'height': 844})
+    pr.on('pageerror', lambda e: errors.append(f'lighten PAGEERR {e}'))
+    pr.route(re.compile(r'.*supabase\.co/.*'), handle)
+    pr.add_init_script(f"localStorage.setItem('sb-{REF}-auth-token', JSON.stringify({json.dumps(sess)})); localStorage.setItem('app-sport-cardio', '1'); window.__KS_CARDIO__ = {json.dumps(fake)};")
+    pr.goto(BASE + '/'); pr.wait_for_timeout(1500)
+    rec = pr.locator('[aria-label="Récupération"]')
+    check(rec.count() == 1, 'recovery warning on home with a running plan')
+    btn = rec.get_by_role('button', name='Alléger les 3 prochains jours')
+    if btn.count():
+        rec.scroll_into_view_if_needed(); pr.screenshot(path=f'{SHOTS}/flow-lighten.png')
+        btn.click(); pr.wait_for_timeout(1200)
+        ps = T['run_profile'][-1].get('pauses') or []
+        check(len(ps) == 1 and ps[0]['kind'] == 'fatigue', f'lighten: fatigue pause saved ({ps})')
+        check(rec.get_by_role('button', name='Alléger les 3 prochains jours').count() == 0, 'lighten: button gone once the plan is lightened')
+        T['run_profile'][-1]['pauses'] = []
+    else:
+        print('INFO lighten: no hard run in the next 3 days today, button not expected')
+    pr.close()
+
     # 1.33.0: a tune-up race inside the plan (5 km during a 10 km plan).
     pg.get_by_role('tab', name='Mon plan').click(); pg.wait_for_timeout(400)
     pg.locator('section[aria-label="Courses de préparation"]').get_by_role('button', name='Ajouter').first.click(); pg.wait_for_timeout(200)

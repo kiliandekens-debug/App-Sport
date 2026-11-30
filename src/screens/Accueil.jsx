@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useData, saveRoutine } from '../data.jsx';
+import { useData, saveRoutine, saveRunProfile } from '../data.jsx';
+import { useUi } from '../ui.jsx';
 import { useSession, deloadState, deloadActive, startDeload, stopDeload, deferDeload } from '../session.jsx';
 import { deloadAdvice } from '../lib/coach.js';
 import { fmtDay, fmtKg, sameDay, startOfWeek, titleKey } from '../lib/stats.js';
@@ -10,7 +11,7 @@ import { routineFromHistory, nextSession } from '../lib/routines.js';
 import { isWalk } from '../lib/treadmill.js';
 import { Icon, ExerciseImage, GlassHeader, SectionHead, StatGrid, Shortcut } from '../components.jsx';
 import { KMark } from '../brand.jsx';
-import { buildPlan, segments, intensityOf, mainType, mmss, TYPE_LABEL, structureText, raceToLog } from '../lib/running.js';
+import { buildPlan, segments, intensityOf, mainType, mmss, TYPE_LABEL, structureText, raceToLog, ymd, PAUSES } from '../lib/running.js';
 import { useCardio } from '../cardio.jsx';
 import { readiness } from '../lib/cardio.js';
 import { DayDetail, WorkoutSheet, RunSheet, dayInfo } from '../day.jsx';
@@ -37,6 +38,23 @@ export default function Accueil({ user }) {
   // Resting heart rate and variability off their normal (Apple Health, once linked in Progrès).
   const cardio = useCardio();
   const ready = cardio.raw ? readiness(cardio.raw) : null;
+  const ui = useUi();
+  // A hard run (quality or long) in the next 3 days, while recovery lags: one tap puts the plan
+  // in « Fatigué » mode (the same as Course › Pas à 100 % ?), those runs become easy footings.
+  const todayY = ymd(today);
+  const in3 = ymd(new Date(today.getFullYear(), today.getMonth(), today.getDate() + PAUSES.fatigue.days - 1));
+  const hardSoon = ready && run && !run.pause
+    ? run.weeks.flat().find((s) => !s.done && !s.off && !s.pause && s.ymd >= todayY && s.ymd <= in3 && (s.kind === 'quality' || s.kind === 'long')) || null
+    : null;
+  const lighten = async () => {
+    setBusy(true);
+    try {
+      const kept = (data.runProfile.pauses || []).filter((q) => q.to >= todayY);
+      await saveRunProfile({ ...data.runProfile, pauses: [...kept, { kind: 'fatigue', from: todayY, to: in3 }] });
+      await data.refresh();
+      ui.notify('Plan allégé : footings faciles pendant 3 jours');
+    } catch (e) { ui.notify(e.message || String(e)); } finally { setBusy(false); }
+  };
 
   // With a programme: today's session; else the least recently done routine.
   const { routines, next, program } = nextSession(data);
@@ -162,6 +180,12 @@ export default function Accueil({ user }) {
             <span className="grow stack" style={{ gap: 4 }}>
               <span className="notice-t">Récupération en retard</span>
               <span className="small muted" style={{ lineHeight: 1.45 }}>{ready.text}</span>
+              {hardSoon && (
+                <button className="btn" style={{ alignSelf: 'flex-start', marginTop: 4 }} disabled={busy} onClick={lighten}>
+                  <Icon name="moon" size={16} />Alléger les 3 prochains jours
+                </button>
+              )}
+              {hardSoon && <span className="xs muted" style={{ lineHeight: 1.45 }}>« {hardSoon.title} » ({whenOf(hardSoon.date, today).toLowerCase()}) devient un footing facile. Tu peux annuler dans Course.</span>}
             </span>
           </div>
         )}
