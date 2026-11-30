@@ -7,6 +7,7 @@ Usage:
 
 Supabase is mocked in the browser (page.route): reads return the synthetic tables, writes are recorded.
 """
+from urllib.parse import parse_qs, urlparse
 import json, re, sys, time, uuid, random, os, io, zipfile
 from datetime import datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright
@@ -355,6 +356,31 @@ with sync_playwright() as p:
     if nudge.count(): nudge.scroll_into_view_if_needed(); pr.screenshot(path=f'{SHOTS}/flow-vo2-nudge.png')
     T['run_profile'][-1].update(keep_upd)
     pr.close()
+
+    # 1.40.0: weather of the next run (Open-Meteo, faked: 29 °C felt at every hour, strong wind).
+    def meteo(route, req):
+        q = parse_qs(urlparse(req.url).query); day = q['start_date'][0]
+        hours = [f'{day}T{h:02d}:00' for h in range(24)]
+        route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'hourly': {
+            'time': hours, 'temperature_2m': [27] * 24, 'apparent_temperature': [29] * 24, 'precipitation_probability': [10] * 24,
+            'wind_speed_10m': [35] * 24, 'wind_gusts_10m': [55] * 24}}))
+    pw = b.new_page(viewport={'width': 390, 'height': 844})
+    pw.on('pageerror', lambda e: errors.append(f'weather PAGEERR {e}'))
+    pw.route(re.compile(r'.*supabase\.co/.*'), handle)
+    pw.route(re.compile(r'.*api\.open-meteo\.com/.*'), meteo)
+    pw.add_init_script(f"localStorage.setItem('sb-{REF}-auth-token', JSON.stringify({json.dumps(sess)})); localStorage.setItem('app-sport-run-spot', JSON.stringify({{lat: 50.67, lon: 4.61}}));")
+    pw.goto(BASE + '/course'); pw.wait_for_timeout(1500)
+    label = pw.locator('.hero .label').first.inner_text() if pw.locator('.hero .label').count() else ''
+    wx = pw.locator('[aria-label="Météo de la sortie"]')
+    if re.search("Aujourd|Demain", label, re.I):
+        check(wx.count() == 1, 'weather shown for a run today or tomorrow')
+        t = wx.inner_text() if wx.count() else ''
+        check('27 °C' in t and 's/km plus lentes' in t and 'Vent fort' in t, f'weather: heat slows the paces, strong wind tip ({t[:80]})')
+        if wx.count(): wx.scroll_into_view_if_needed(); pw.screenshot(path=f'{SHOTS}/flow-weather.png')
+    else:
+        check(wx.count() == 0, 'no weather for a run beyond tomorrow')
+        print(f'INFO weather: next run not today or tomorrow ({label})')
+    pw.close()
 
     # 1.33.0: a tune-up race inside the plan (5 km during a 10 km plan).
     pg.get_by_role('tab', name='Mon plan').click(); pg.wait_for_timeout(400)

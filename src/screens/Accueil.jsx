@@ -15,6 +15,7 @@ import { buildPlan, segments, intensityOf, mainType, mmss, TYPE_LABEL, structure
 import { useCardio } from '../cardio.jsx';
 import { readiness } from '../lib/cardio.js';
 import { DayDetail, WorkoutSheet, RunSheet, dayInfo } from '../day.jsx';
+import { RunWeather } from '../weather.jsx';
 
 // "aujourd'hui", "hier", "il y a 3 jours", then the date.
 const ago = (d) => {
@@ -209,7 +210,10 @@ export default function Accueil({ user }) {
             <Link to="/seance" className="btn primary big"><Icon name="play" size={18} width={2.5} />Reprendre</Link>
           </div>
         ) : heroRun ? (
-          <RunHero s={heroRun} when={whenOf(heroRun.date, today)} onOpen={() => nav('/course', { state: { pick: heroRun.key } })} />
+          <>
+            <RunHero s={heroRun} when={whenOf(heroRun.date, today)} onOpen={() => nav('/course', { state: { pick: heroRun.key } })} />
+            <RunWeather session={heroRun} logs={data.runLogs} />
+          </>
         ) : heroGym ? (
           <div className="card lg hero" aria-label="Prochaine séance">
             <div className="stack" style={{ gap: 6 }}>

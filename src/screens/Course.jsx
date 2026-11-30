@@ -8,6 +8,7 @@ import { fmtDay } from '../lib/stats.js';
 import { isNative } from '../native.js';
 import { sendRunToWatch } from '../watch.js';
 import { ShareSheet } from '../social.jsx';
+import { RunWeather } from '../weather.jsx';
 import { hasFriends } from '../social.js';
 import { GOALS, DAYS, DAY_SHORT, SLOT, PHASES, buildPlan, appleSteps, sessionSteps, autoSchedule, segments, intensityOf, mmss, hms, parseDuration, TYPE_LABEL, paceRange, paceBand, pacesOf, goalPrediction, betterLevel, runStats, scheduleOf, scheduleIssues, raceTime, vdotOfProfile, fitnessFromHistory, monthlyKm, COACH_GOALS, coachRuns, PAUSES, runAfter, raceToLog } from '../lib/running.js';
 
@@ -813,6 +814,8 @@ export default function Course() {
                 )}
               </div>
             )}
+
+            <RunWeather session={next} logs={data.runLogs} />
 
             <section className="card stack" style={{ gap: 14 }} aria-label="Ce que tu fais">
               <h2 className="label">Ce que tu fais</h2>
