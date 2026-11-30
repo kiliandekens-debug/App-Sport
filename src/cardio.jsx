@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Icon } from './components.jsx';
 import { cardioHealth, isNative } from './native.js';
-import { CARDIO, cardioSummary, readiness, keepRestHr } from './lib/cardio.js';
+import { Link } from 'react-router-dom';
+import { CARDIO, cardioSummary, readiness, keepRestHr, vo2Nudge } from './lib/cardio.js';
 
 const LINKED = 'app-sport-cardio';
 const linked = () => { try { return localStorage.getItem(LINKED) === '1'; } catch { return false; } };
@@ -33,12 +34,13 @@ function Spark({ values, color }) {
   return <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-export function CardioCard({ vdot }) {
+export function CardioCard({ vdot, profile = null, better = null }) {
   const { raw, loading, tried, read } = useCardio();
   if (!cardioPossible()) return null;
   const list = raw ? cardioSummary(raw) : [];
   const ready = raw ? readiness(raw) : null;
   const vo2 = list.find((x) => x.key === 'vo2max');
+  const nudge = raw ? vo2Nudge(raw, profile, better) : null;
   return (
     <div className="section" aria-label="Cœur et forme">
       <h2 className="sec-title">Cœur et forme</h2>
@@ -79,6 +81,16 @@ export function CardioCard({ vdot }) {
           Ton niveau de course calculé par le coach (VDOT) : {fmt(vdot, 1)}. La VO2 max de la montre ({fmt(vo2.value, 1)}) mesure la même capacité par un autre chemin : les deux bougent ensemble, l'écart entre elles est normal.
         </span>
       ) : null}
+      {nudge && (
+        <div className="notice" aria-label="VO2 max en hausse">
+          <Icon name="trophy" size={18} />
+          <span className="grow stack" style={{ gap: 4 }}>
+            <span className="notice-t">Ta forme a progressé</span>
+            <span className="small muted" style={{ lineHeight: 1.45 }}>{nudge.text}</span>
+            <Link className="small" to="/course" style={{ fontWeight: 650 }}>Voir mon plan</Link>
+          </span>
+        </div>
+      )}
       {!!list.length && <details className="disclose"><summary>Ce que veulent dire ces valeurs</summary><div className="stack" style={{ gap: 6, paddingTop: 8 }}>{CARDIO.filter((k) => list.some((x) => x.key === k.key)).map((k) => <span key={k.key} className="xs muted" style={{ lineHeight: 1.45 }}><b>{k.label}</b> : {k.help}</span>)}</div></details>}
     </div>
   );

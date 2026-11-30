@@ -342,6 +342,16 @@ with sync_playwright() as p:
         T['run_profile'][-1]['pauses'] = []
     else:
         print('INFO lighten: no hard run in the next 3 days today, button not expected')
+    # 1.40.0: the watch's VO2 max climbs while the running level has not moved for weeks.
+    keep_upd = {k: T['run_profile'][-1].get(k) for k in ('updated_at', 'ref_distance_km', 'ref_time_s')}
+    # A level no logged run beats (else the coach already offers to update the paces).
+    T['run_profile'][-1].update({'updated_at': (now - timedelta(days=80)).isoformat(), 'ref_distance_km': 5, 'ref_time_s': 1200})
+    pr.add_init_script("window.__KS_CARDIO__.vo2max = window.__KS_CARDIO__.vo2max.map((p, i) => ({ t: p.t, v: 46 - i * 0.12 }));")
+    pr.goto(BASE + '/progres'); pr.wait_for_timeout(1500)
+    nudge = pr.locator('[aria-label="VO2 max en hausse"]')
+    check(nudge.count() == 1 and 'cours un 5 km' in nudge.inner_text(), 'VO2 max up, level unchanged: test suggested')
+    if nudge.count(): nudge.scroll_into_view_if_needed(); pr.screenshot(path=f'{SHOTS}/flow-vo2-nudge.png')
+    T['run_profile'][-1].update(keep_upd)
     pr.close()
 
     # 1.33.0: a tune-up race inside the plan (5 km during a 10 km plan).

@@ -12,7 +12,7 @@ import { EFFORTS } from '../lib/track.js';
 import { hms, mmss } from '../lib/running.js';
 import { RunSheet } from '../day.jsx';
 import { CardioCard } from '../cardio.jsx';
-import { pacesOf } from '../lib/running.js';
+import { pacesOf, betterLevel } from '../lib/running.js';
 
 // Best time on each distance over every run with a trace (the « meilleurs efforts » of each
 // run detail, run_logs.stats.best), with the run it comes from.
@@ -192,7 +192,7 @@ export default function Progres() {
           )}
         </div>
       )}
-      <CardioCard vdot={data.runProfile ? pacesOf(data.runProfile).vdot : null} />
+      <CardioCard vdot={data.runProfile ? pacesOf(data.runProfile).vdot : null} profile={data.runProfile} better={data.runProfile ? betterLevel(data.runProfile, data.runLogs) : null} />
       {!!runRec.length && (
         <div className="section">
           <h2 className="sec-title">Records course</h2>

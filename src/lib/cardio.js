@@ -64,3 +64,17 @@ export function storedRestHr(now = Date.now()) {
     return x && x.v > 30 && x.v < 110 && now - x.t < 60 * DAY ? x.v : null;
   } catch { return null; }
 }
+
+// The watch's VO2 max climbs clearly while the coach's running level (VDOT) has not moved for
+// 6 weeks and no recent run shows a better level: the paces may be too slow. Suggest a test.
+export function vo2Nudge(raw, profile, better, now = Date.now()) {
+  if (!raw || !profile || better) return null;
+  const vo2 = cardioSummary(raw, now).find((x) => x.key === 'vo2max');
+  if (!vo2 || vo2.stale || vo2.change == null || vo2.change < 1.5) return null;
+  const since = new Date(profile.updated_at || profile.started_on || 0).getTime();
+  if (!since || now - since < 42 * DAY) return null;
+  const gain = (Math.round(vo2.change * 10) / 10).toFixed(1).replace('.', ',');
+  const d = new Date(since);
+  const day = `${d.getDate() === 1 ? '1er' : d.getDate()} ${d.toLocaleDateString('fr-FR', { month: 'long' })}`;
+  return { gain, months: vo2.months, since: day, text: `Ta VO2 max a gagné ${gain} en ${vo2.months} mois, mais ton niveau de course n'a pas changé depuis le ${day}. Tes allures sont peut-être trop lentes : cours un 5 km à fond (ou une course de préparation) et le coach les mettra à jour.` };
+}
