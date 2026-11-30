@@ -46,22 +46,33 @@ jobs:
       - run: npm run build
       - run: npx cap sync ios
 
-      # A half-downloaded package left in the runner's SwiftPM cache makes the resolve fail
-      # (« … xcframework.zip already exists in file system »): start from an empty cache.
-      - name: Clear the Swift package cache
-        run: rm -rf "$HOME/Library/Caches/org.swift.swiftpm/artifacts" "$HOME/Library/Developer/Xcode/DerivedData"/*/SourcePackages/artifacts
+      # Swift packages (Capacitor's xcframeworks) resolved once, in a folder of this run, with
+      # retries: a failed download on the runner shows up as « … already exists in file
+      # system » and used to fail the whole build. Every xcodebuild below reuses this folder.
+      - name: Resolve the Swift packages
+        run: |
+          for i in 1 2 3; do
+            rm -rf "$RUNNER_TEMP/spm" "$HOME/Library/Caches/org.swift.swiftpm/artifacts"
+            if xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App \
+                 -clonedSourcePackagesDirPath "$RUNNER_TEMP/spm" > "$RUNNER_TEMP/resolve.log" 2>&1; then
+              echo "Packages OK (essai $i)"; exit 0
+            fi
+            grep -E "error|failed" "$RUNNER_TEMP/resolve.log" | sort -u | head -10
+            sleep 20
+          done
+          exit 1
 
       - name: Build the Apple Watch app for the simulator
         run: |
           xcodebuild -project ios/App/App.xcodeproj -target KadeonWatch -configuration Debug \
-            -sdk watchsimulator CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/watch.log" 2>&1 \
+            -sdk watchsimulator -clonedSourcePackagesDirPath "$RUNNER_TEMP/spm" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/watch.log" 2>&1 \
             || { grep -E "error:" "$RUNNER_TEMP/watch.log" | sort -u | head -60; tail -n 30 "$RUNNER_TEMP/watch.log"; exit 1; }
           echo "Apple Watch app OK"
 
       - name: Build for the simulator (iPhone app with the watch app inside)
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination 'generic/platform=iOS Simulator' -clonedSourcePackagesDirPath "$RUNNER_TEMP/spm" \
             CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/app.log" 2>&1 \
             || { grep -E "error:" "$RUNNER_TEMP/app.log" | sort -u | head -60; tail -n 30 "$RUNNER_TEMP/app.log"; exit 1; }
           find ~/Library/Developer/Xcode/DerivedData -maxdepth 8 -path '*Debug-iphonesimulator/App.app/Watch/KadeonWatch.app' | grep -q . \
@@ -196,7 +207,7 @@ jobs:
           open(p, "w").write(s)
           PY
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" -clonedSourcePackagesDirPath "$RUNNER_TEMP/spm" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_IDENTITY="Apple Distribution" \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             archive > "$RUNNER_TEMP/archive.log" 2>&1 \
