@@ -39,7 +39,7 @@ jobs:
       - name: Push to the voice-samples branch
         run: |
           git checkout -q -B voice-samples
-          rm -rf voice-samples && mkdir voice-samples && cp out/*.mp3 out/*.txt voice-samples/ 2>/dev/null || true
+          rm -rf voice-samples && mkdir voice-samples && cp out/*.mp3 out/*.txt voice-samples/ 2>/dev/null || true; mkdir -p voice-samples/clips && cp out/clips/*.m4a voice-samples/clips/ 2>/dev/null || true
           node -e "const f='vercel.json',j=require('./'+f);j.git={deploymentEnabled:false};require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
           git add -f voice-samples vercel.json
           git -c user.name="Kadeon CI" -c user.email="ci@kadeon.be" commit -qm "Échantillons de voix ${GITHUB_SHA::7}"

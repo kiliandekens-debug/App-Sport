@@ -76,3 +76,46 @@ except Exception as e:  # noqa: BLE001
 with open(os.path.join(OUT, "errors.txt"), "w") as f:
     f.write("\n".join(errors))
 print("\n".join(errors) or "no error")
+
+# Final clips for the watch (ios/App/KadeonWatch/VoiceClips): each alert in the voices kept,
+# silence trimmed, loudness evened out (-16 LUFS), AAC. Named <voice>-<key>.m4a.
+CLIPS = {"slow": "Trop lent, accélère.", "fast": "Trop rapide, ralentis."}
+os.makedirs(os.path.join(OUT, "clips"), exist_ok=True)
+
+
+def finish(wav, name):
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav,
+                    "-af", "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
+                           "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
+                           "apad=pad_dur=0.15,loudnorm=I=-16:TP=-1.5:LRA=11",
+                    "-ar", "24000", "-ac", "1", "-c:a", "aac", "-b:a", "64k",
+                    os.path.join(OUT, "clips", f"{name}.m4a")], check=True)
+
+
+try:
+    upmc = "voices/fr_FR-upmc-medium.onnx"
+    with open(upmc + ".json") as f:
+        pierre = json.load(f)["speaker_id_map"]["pierre"]
+    for key, text in CLIPS.items():
+        w = os.path.join(OUT, f"clip_pierre_{key}.wav")
+        subprocess.run(["piper", "--model", upmc, "--output_file", w, "--speaker", str(pierre)],
+                       input=text.encode(), check=True, capture_output=True)
+        finish(w, f"pierre-{key}")
+    print("ok clips pierre")
+except Exception as e:  # noqa: BLE001
+    errors.append(f"clips pierre: {e}")
+    print(errors[-1])
+
+try:
+    for key, text in CLIPS.items():
+        audio = np.concatenate([np.asarray(a) for _, _, a in pipe(text, voice="ff_siwis", speed=1.0)])
+        w = os.path.join(OUT, f"clip_siwis_{key}.wav")
+        sf.write(w, audio, 24000)
+        finish(w, f"siwis-{key}")
+    print("ok clips siwis")
+except Exception as e:  # noqa: BLE001
+    errors.append(f"clips siwis: {e}")
+    print(errors[-1])
+
+with open(os.path.join(OUT, "errors.txt"), "w") as f:
+    f.write("\n".join(errors))
