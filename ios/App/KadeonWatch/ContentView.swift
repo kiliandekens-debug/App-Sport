@@ -536,8 +536,9 @@ struct SetView: View {
                 .font(.system(size: 16, weight: .bold, design: .rounded))
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
-            if exTotal > 1 {
+            if exTotal > 1 && !compact {
                 // Where the session stands: one bar per exercise, those done and this one lit.
+                // Not on 40 and 41 mm watches: the screen would overflow under the clock.
                 HStack(spacing: 6) {
                     if exTotal <= 8 {
                         HStack(spacing: 2) {

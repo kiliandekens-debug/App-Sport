@@ -13,7 +13,7 @@ export const CHANGELOG = [
       'Pendant un effort : une barre montre l\'avancement de l\'étape et une jauge place ton allure dans la plage cible. La phrase dite par la voix s\'affiche quelques secondes.',
       'La zone cardiaque s\'affiche en barres (Z4 : 4 barres sur 5) au lieu d\'une couleur, pour ne plus se confondre avec le vert « dans la cible ».',
       'Récupération : l\'allure du prochain effort est rappelée. Avant le départ, la séance tient en trois lignes et Démarrer se voit sans faire défiler.',
-      'Muscu : l\'avancement de la séance (exercice 2/5) sous le nom de l\'exercice.',
+      'Muscu : l\'avancement de la séance (exercice 2/5) sous le nom de l\'exercice, sur les montres de 44 mm et plus.',
       'Le logo Kadence sur l\'accueil de la montre, et le même bilan « Bien joué » pour la course et la muscu, avec OK visible tout de suite.',
     ],
   },
