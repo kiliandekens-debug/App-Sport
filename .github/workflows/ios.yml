@@ -119,9 +119,9 @@ jobs:
             done
             xcrun simctl shutdown "$UDID" || true
           }
-          shoot "$BIG" "" home run-start free-start countdown warmup-run run-in run-slow run-fast recovery block done free paused run-summary tapis warmup set rest next summary
+          shoot "$BIG" "" home voice run-start free-start countdown warmup-run run-in run-slow run-fast run-spoken recovery block done free paused run-summary tapis warmup set rest next summary
           if [ -n "$SMALL" ] && [ "$SMALL" != "$BIG" ]; then
-            shoot "$SMALL" "-petite" home run-start run-in recovery block done free tapis set rest
+            shoot "$SMALL" "-petite" home run-start run-in run-spoken recovery block done free tapis set rest run-summary summary
           fi
           # Branch on top of this commit (an orphan branch is refused), Vercel off for it.
           git fetch -q --depth 1 origin "$GITHUB_SHA" || true

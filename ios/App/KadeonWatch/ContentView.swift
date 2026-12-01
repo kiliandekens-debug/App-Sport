@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchKit
+import AVFoundation
 
 // Kadence colours (D.A. of November 2026): electric blue for efforts and strength, teal for
 // rest and recovery, green for easy running and « in the target », yellow for warnings.
@@ -49,7 +50,17 @@ struct ContentView: View {
     @EnvironmentObject var store: WatchStore
 
     var body: some View {
-        NavigationStack { screen }
+        NavigationStack {
+            #if DEBUG
+            if WatchStore.demoScene == "voice" {
+                VoiceSettingsView().containerBackground(glow(brand), for: .navigation)
+            } else {
+                screen
+            }
+            #else
+            screen
+            #endif
+        }
     }
 
     @ViewBuilder private var screen: some View {
@@ -147,11 +158,7 @@ struct ZoneHeart: View {
             Text(bpm > 0 ? "\(Int(bpm))" : "--")
                 .monospacedDigit()
             if let z {
-                Text("Z\(z)")
-                    .font(.system(size: size - 1, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 4)
-                    .background(Capsule().fill(zoneColor(z)))
+                ZoneBadge(z: z, size: size - 1)
             }
         }
         .font(.system(size: size, weight: .semibold, design: .rounded))
@@ -161,15 +168,164 @@ struct ZoneHeart: View {
     }
 }
 
-func zoneColor(_ z: Int) -> Color {
-    switch z {
-    case 1: return Color(white: 0.75)
-    case 2: return Color(red: 0.35, green: 0.7, blue: 1.0)
-    case 3: return Color(red: 0.2, green: 0.82, blue: 0.4)
-    case 4: return Color(red: 1.0, green: 0.62, blue: 0.2)
-    default: return Color(red: 1.0, green: 0.3, blue: 0.3)
+/// Heart rate zone without colour (green already means « in the target »): « Z4 » and five
+/// bars, four of them lit.
+struct ZoneBadge: View {
+    let z: Int
+    var size: CGFloat = 14
+    var long = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(long ? "Zone \(z)" : "Z\(z)")
+                .font(.system(size: size, weight: .heavy, design: .rounded))
+            HStack(alignment: .bottom, spacing: 1.5) {
+                ForEach(1...5, id: \.self) { i in
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(i <= z ? Color.white : Color.white.opacity(0.25))
+                        .frame(width: 3, height: size * (0.15 + 0.09 * CGFloat(i)))
+                }
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(Capsule().fill(Color.white.opacity(0.16)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Zone \(z)")
     }
 }
+
+/// The K of Kadence (same drawing as the iPhone app, 280 × 160).
+struct KMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        let sx = rect.width / 280, sy = rect.height / 160
+        let polys: [[(CGFloat, CGFloat)]] = [
+            [(83.2, 0), (128.2, 0), (99.2, 56.9), (36, 91.6)],
+            [(214.5, 0), (279.2, 0), (0.2, 160), (29.8, 104.6)],
+            [(92.2, 118.6), (132, 96.2), (213.5, 160), (144.2, 160)],
+        ]
+        var path = Path()
+        for poly in polys {
+            guard let first = poly.first else { continue }
+            path.move(to: CGPoint(x: rect.minX + first.0 * sx, y: rect.minY + first.1 * sy))
+            for q in poly.dropFirst() { path.addLine(to: CGPoint(x: rect.minX + q.0 * sx, y: rect.minY + q.1 * sy)) }
+            path.closeSubpath()
+        }
+        return path
+    }
+}
+
+/// Live pace against the target band: the band in green in the middle, a dot for the pace
+/// (white inside, yellow outside), faster on the left.
+struct PaceGauge: View {
+    let pace: Double
+    let fast: Double
+    let slow: Double
+
+    var body: some View {
+        let span = max(slow - fast, 5)
+        let lo = fast - span, hi = slow + span
+        let pos: Double? = pace > 0 ? min(1, max(0, (pace - lo) / (hi - lo))) : nil
+        let inside = pace >= fast && pace <= slow
+        VStack(spacing: 2) {
+            GeometryReader { g in
+                let w = g.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.14)).frame(height: 6)
+                    Rectangle().fill(go.opacity(0.6)).frame(width: w / 3, height: 6).offset(x: w / 3)
+                    if let pos {
+                        Circle()
+                            .fill(inside ? Color.white : warn)
+                            .overlay(Circle().stroke(Color.black, lineWidth: 2))
+                            .frame(width: 12, height: 12)
+                            .offset(x: w * pos - 6)
+                    }
+                }
+                .frame(height: 12)
+            }
+            .frame(height: 12)
+            HStack(spacing: 0) {
+                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                HStack(spacing: 0) {
+                    Text(paceQ(fast))
+                    Spacer(minLength: 2)
+                    Text(paceQ(slow))
+                }
+                .frame(maxWidth: .infinity)
+                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+            }
+            .font(.system(size: 10, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// « Bien joué » with the K, at the top of both summaries.
+struct BrandHeader: View {
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            KMark().fill(Color.white).frame(width: 34, height: 19).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A figure of a summary: value (and unit) over its label.
+struct StatCell: View {
+    let value: String
+    var unit: String = ""
+    let label: String
+    var color: Color = .white
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(value)
+                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if !unit.isEmpty {
+                    Text(unit)
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+            Text(label)
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private let statColumns = [GridItem(.flexible(), spacing: 8, alignment: .leading), GridItem(.flexible(), alignment: .leading)]
 
 /// Round grey chip button, or coloured when prominent.
 struct ChipStyle: ButtonStyle {
@@ -357,6 +513,8 @@ struct SetView: View {
     private var kgFloor: Double { -(startKg / max(e.step, 0.5)).rounded(.down) }
     private var kg: Double { max(0, ((startKg + kgTicks * e.step) * 10).rounded() / 10) }
     private var reps: Int { max(0, set.reps + Int(repsTicks)) }
+    private var exTotal: Int { s.exercises.count }
+    private var exDone: Int { s.exercises.filter { !$0.isOpen }.count }
 
     /// The coach's word on the first working set, else last time's set.
     private var hint: String {
@@ -378,6 +536,24 @@ struct SetView: View {
                 .font(.system(size: 16, weight: .bold, design: .rounded))
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
+            if exTotal > 1 {
+                // Where the session stands: one bar per exercise, those done and this one lit.
+                HStack(spacing: 6) {
+                    if exTotal <= 8 {
+                        HStack(spacing: 2) {
+                            ForEach(0..<exTotal, id: \.self) { i in
+                                Capsule().fill(i <= exDone ? brand : Color.white.opacity(0.25)).frame(width: 10, height: 4)
+                            }
+                        }
+                    }
+                    Text("Exercice \(min(exDone + 1, exTotal))/\(exTotal)")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Exercice \(min(exDone + 1, exTotal)) sur \(exTotal)")
+            }
             if !hint.isEmpty {
                 Text(hint)
                     .font(.system(size: 11, weight: .medium, design: .rounded))
@@ -803,6 +979,9 @@ struct NextView: View {
 
 struct IdleView: View {
     @EnvironmentObject var store: WatchStore
+    @State private var voiceSettings = false
+    @AppStorage(Voice.onKey) private var voiceOn = true
+    @AppStorage(Voice.outKey) private var voiceOut = "airpods"
 
     var body: some View {
         ScrollView {
@@ -824,9 +1003,29 @@ struct IdleView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 2)
                 }
+                NavRow(icon: "speaker.wave.2.fill", tint: brand, title: "Voix et AirPods",
+                       detail: !voiceOn ? "Désactivée" : voiceOut == "airpods" ? "AirPods, sinon la montre" : "Haut-parleur de la montre") {
+                    voiceSettings = true
+                }
             }
         }
-        .navigationTitle("Kadence")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                HStack(spacing: 5) {
+                    KMark().fill(brand).frame(width: 22, height: 13)
+                    Text("Kadence")
+                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .foregroundStyle(brand)
+                        .fixedSize()
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Kadence")
+                .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .navigationDestination(isPresented: $voiceSettings) {
+            VoiceSettingsView().containerBackground(glow(brand), for: .navigation)
+        }
     }
 
     @ViewBuilder private var gymRow: some View {
@@ -884,17 +1083,22 @@ struct RunStartView: View {
             if let inc = run.steps.compactMap({ $0.incline }).max(), inc > 0 { out.append(("Pente max", "\(fmt1(inc)) %")) }
             return out
         }
+        // Three lines, so that Démarrer shows without scrolling: efforts with their recovery,
+        // the pace, then duration and distance together.
         if work.count > 1, Set(work.map { $0.secs }).count == 1 {
-            out.append(("Efforts", "\(work.count) × \(fmtDur(work[0].secs))"))
+            var e = "\(work.count) × \(fmtDur(work[0].secs))"
+            if let r = rec.first { e += " · récup \(mmss(Int(r.secs.rounded())))" }
+            out.append(("Efforts", e))
         } else if work.count == 1 {
             out.append(("Effort", fmtDur(work[0].secs)))
+            if let r = rec.first { out.append(("Récup", fmtDur(r.secs))) }
+        } else if let r = rec.first {
+            out.append(("Récup", fmtDur(r.secs)))
         }
         if let b = work.first(where: { $0.fast > 0 }) ?? run.steps.first(where: { $0.fast > 0 }) {
             out.append(("Allure", "\(paceQ(b.fast))–\(paceQ(b.slow))"))
         }
-        if let r = rec.first { out.append(("Récup", fmtDur(r.secs))) }
-        out.append(("Durée", "\(run.mins) min"))
-        if run.km > 0 { out.append(("Distance", "≈ \(fmtKg(run.km)) km")) }
+        out.append(("Total", run.km > 0 ? "\(run.mins) min · ≈ \(fmtKg(run.km)) km" : "\(run.mins) min"))
         return out
     }
 
@@ -929,8 +1133,14 @@ struct RunStartView: View {
                     }
                 }
                 if !run.indoor {
-                    feature(store.runner.gpsReady ? "location.fill" : "location", store.runner.gpsReady ? "GPS prêt" : "Recherche du GPS…",
-                            color: store.runner.gpsReady ? go : warn)
+                    HStack(spacing: 4) {
+                        feature(store.runner.gpsReady ? "location.fill" : "location", store.runner.gpsReady ? "GPS prêt" : "Recherche du GPS…",
+                                color: store.runner.gpsReady ? go : warn)
+                        if let v = voiceOut {
+                            Spacer(minLength: 2)
+                            feature(v ? "airpods" : "applewatch", v ? "Voix : AirPods" : "Voix : montre", color: brand)
+                        }
+                    }
                 }
                 Button {
                     store.pendingRun = nil
@@ -954,9 +1164,18 @@ struct RunStartView: View {
                     .accessibilityLabel("Retour")
             }
         }
-        .onAppear { store.runner.prepare(indoor: run.indoor) }
+        .onAppear {
+            store.runner.prepare(indoor: run.indoor)
+            // The voice speaks only on guided runs outdoors: find its way to the AirPods now.
+            if !run.indoor, !run.steps.isEmpty, Voice.shared.enabled {
+                Voice.shared.prepare { ok in voiceOut = ok }
+            }
+        }
         .onDisappear { store.runner.unprepare() }
     }
+
+    /// Where the voice will speak (AirPods or the watch), once known.
+    @State private var voiceOut: Bool? = nil
 
     private func feature(_ icon: String, _ text: String, color: Color = .white) -> some View {
         HStack(spacing: 6) {
@@ -1077,23 +1296,35 @@ struct RunMetrics: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(header(r, st))\(state.map { $0 == .inside ? ", dans la cible" : $0 == .tooFast ? ", ralentis" : ", accélère" } ?? "")")
 
+            // How far into this step.
+            Capsule().fill(Color.white.opacity(0.14))
+                .frame(height: 3)
+                .overlay(alignment: .leading) {
+                    GeometryReader { g in
+                        Capsule().fill(phaseColor(st.phase)).frame(width: g.size.width * r.stepProgress)
+                    }
+                }
+                .padding(.top, 4)
+                .accessibilityHidden(true)
+
             Text("RESTE")
                 .font(.system(size: 11, weight: .heavy, design: .rounded))
                 .foregroundStyle(.secondary)
                 .padding(.top, 3)
-            BigValue(value: left, size: 44, color: phaseColor(st.phase), countsDown: true)
+            BigValue(value: left, size: 40, color: phaseColor(st.phase), countsDown: true)
                 .accessibilityLabel("\(left) restantes")
 
-            Rectangle().fill(line).frame(height: 0.5).padding(.vertical, 4)
-
-            Text(st.fast > 0 ? "ALLURE · CIBLE \(paceQ(st.fast))–\(paceQ(st.slow))" : "ALLURE")
+            Text("ALLURE")
                 .font(.system(size: 11, weight: .heavy, design: .rounded))
                 .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            BigValue(value: bigPace(r.pace), unit: "/km", size: 44,
+                .padding(.top, 3)
+                .accessibilityLabel(st.fast > 0 ? "Allure, cible \(paceQ(st.fast)) à \(paceQ(st.slow))" : "Allure")
+            BigValue(value: bigPace(r.pace), unit: "/km", size: 40,
                      color: state == nil ? Color.white : state == .inside ? go : warn)
+            if st.fast > 0 {
+                PaceGauge(pace: r.pace, fast: st.fast, slow: st.slow)
+                    .padding(.top, 3)
+            }
             if st.fast == 0, !st.hint.isEmpty {
                 Text(st.hint)
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
@@ -1103,15 +1334,32 @@ struct RunMetrics: View {
             }
 
             Spacer(minLength: 2)
-            HStack(alignment: .center) {
-                ZoneHeart(bpm: r.heartRate, hrMax: r.run?.hrMax ?? store.runs.first?.hrMax, hrRest: r.run?.hrRest ?? store.runs.first?.hrRest, size: 23)
-                Spacer(minLength: 4)
-                Text("\(fmtKm(r.meters)) km")
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+            if let said = r.spoken {
+                // What the voice is saying, in place of the heart rate for a few seconds.
+                HStack(spacing: 6) {
+                    Image(systemName: Voice.shared.headphones ? "airpods" : "speaker.wave.2.fill")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(brand)
+                    Text("« \(said) »")
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(brand.opacity(0.22)))
+                .accessibilityHidden(true)
+            } else {
+                HStack(alignment: .center) {
+                    ZoneHeart(bpm: r.heartRate, hrMax: r.run?.hrMax ?? store.runs.first?.hrMax, hrRest: r.run?.hrRest ?? store.runs.first?.hrRest, size: 22)
+                    Spacer(minLength: 4)
+                    Text("\(fmtKm(r.meters)) km")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
         }
     }
@@ -1136,13 +1384,23 @@ struct RunMetrics: View {
                 Spacer(minLength: 2)
                 HeartPill(size: 13, live: r.heartRate)
             }
-            BigValue(value: mmss(Int(r.stepLeft.rounded(.up))), size: 54, color: restBlue, countsDown: true)
+            BigValue(value: mmss(Int(r.stepLeft.rounded(.up))), size: 52, color: restBlue, countsDown: true)
                 .frame(maxWidth: .infinity)
             Text(nextText(r))
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
+            if let n = r.nextStep, n.phase == "work", n.fast > 0 {
+                // The pace of the next effort, to start it right away at the right speed.
+                Text("cible \(paceQ(n.fast))–\(paceQ(n.slow))")
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(brand)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity)
+            }
             ProgressView(value: r.stepProgress)
                 .tint(restBlue)
             Spacer(minLength: 2)
@@ -1187,11 +1445,7 @@ struct RunMetrics: View {
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
                 if let z = bigZone(r) {
-                    Text("Zone \(z)")
-                        .font(.system(size: 13, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 5)
-                        .background(Capsule().fill(zoneColor(z)))
+                    ZoneBadge(z: z, size: 13, long: true)
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -1473,39 +1727,46 @@ struct RunSummaryView: View {
     let sum: RunSummary
 
     var body: some View {
+        // The K, four figures and the efforts, then OK without scrolling; the rest under it.
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                DoneHeader(title: "Bien joué", detail: sum.title)
-                InfoRow(label: "Distance", value: "\(fmtKm(sum.meters)) km")
-                InfoRow(label: "Temps", value: hms(sum.seconds))
-                if sum.indoor {
-                    InfoRow(label: "Vitesse moy.", value: sum.seconds > 0 ? "\(fmt1(sum.meters / sum.seconds * 3.6)) km/h" : "—")
-                    InfoRow(label: "Dénivelé", value: "\(Int(sum.elevation.rounded())) m")
-                } else {
-                    InfoRow(label: "Allure moy.", value: sum.meters > 50 ? "\(paceQ(sum.seconds / (sum.meters / 1000)))/km" : "—")
-                }
-                if sum.heartRate > 0 { InfoRow(label: "BPM moyen", value: "\(Int(sum.heartRate))") }
-                if sum.calories > 0 { InfoRow(label: "Calories", value: "\(Int(sum.calories)) kcal") }
-                if !sum.note.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 3) {
-                            ForEach(Array(sum.efforts.enumerated()), id: \.offset) { _, e in
-                                Capsule().fill(e == "ok" ? go : warn).frame(height: 5)
-                            }
-                        }
-                        Text(sum.note)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                BrandHeader(title: "Bien joué", detail: sum.title)
+                LazyVGrid(columns: statColumns, alignment: .leading, spacing: 4) {
+                    StatCell(value: fmtKm(sum.meters), unit: "km", label: "Distance")
+                    StatCell(value: hms(sum.seconds), label: "Temps")
+                    if sum.indoor {
+                        StatCell(value: sum.seconds > 0 ? fmt1(sum.meters / sum.seconds * 3.6) : "—", unit: "km/h", label: "Vitesse moy.")
+                        StatCell(value: "\(Int(sum.elevation.rounded()))", unit: "m", label: "Dénivelé")
+                    } else {
+                        StatCell(value: sum.meters > 50 ? paceQ(sum.seconds / (sum.meters / 1000)) : "—", unit: "/km", label: "Allure moy.")
+                        StatCell(value: sum.heartRate > 0 ? "\(Int(sum.heartRate))" : "—", label: "BPM moyen")
                     }
-                    .padding(.top, 7)
+                }
+                if !sum.efforts.isEmpty {
+                    HStack(spacing: 3) {
+                        ForEach(Array(sum.efforts.enumerated()), id: \.offset) { _, e in
+                            Capsule().fill(e == "ok" ? go : warn).frame(height: 5)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                }
+                Button("OK") { store.runner.summary = nil }
+                    .buttonStyle(MainStyle())
+                    .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 0) {
+                    if sum.indoor, sum.heartRate > 0 { InfoRow(label: "BPM moyen", value: "\(Int(sum.heartRate))") }
+                    if sum.calories > 0 { InfoRow(label: "Calories", value: "\(Int(sum.calories)) kcal") }
+                }
+                if !sum.note.isEmpty {
+                    Text(sum.note)
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.secondary)
                 }
                 Text("Enregistré dans Apple Santé, et dans Kadence à la prochaine ouverture de l'iPhone.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .padding(.vertical, 6)
-                Button("OK") { store.runner.summary = nil }
-                    .buttonStyle(MainStyle())
             }
+            .padding(.bottom, 6)
         }
     }
 }
@@ -1517,21 +1778,76 @@ struct SummaryView: View {
     let sum: Summary
 
     var body: some View {
+        // Same layout as the run's summary: the K, four figures, OK without scrolling.
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                DoneHeader(title: "Séance terminée", detail: sum.title)
-                InfoRow(label: "Durée", value: "\(sum.minutes) min")
-                InfoRow(label: "Séries", value: "\(sum.sets)")
-                InfoRow(label: "Volume", value: "\(fmtInt(sum.volume)) kg", color: ember)
-                if sum.heartRate > 0 { InfoRow(label: "BPM moyen", value: "\(Int(sum.heartRate))") }
-                if sum.calories > 0 { InfoRow(label: "Calories", value: "\(Int(sum.calories)) kcal") }
+            VStack(alignment: .leading, spacing: 6) {
+                BrandHeader(title: "Bien joué", detail: sum.title)
+                LazyVGrid(columns: statColumns, alignment: .leading, spacing: 4) {
+                    StatCell(value: "\(sum.minutes)", unit: "min", label: "Durée")
+                    StatCell(value: "\(sum.sets)", label: "Séries")
+                    StatCell(value: fmtInt(sum.volume), unit: "kg", label: "Volume", color: ember)
+                    StatCell(value: sum.heartRate > 0 ? "\(Int(sum.heartRate))" : "—", label: "BPM moyen")
+                }
                 Text("Le bilan complet est sur l'iPhone.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .padding(.vertical, 6)
                 Button("OK") { store.summary = nil }
                     .buttonStyle(MainStyle())
+                if sum.calories > 0 { InfoRow(label: "Calories", value: "\(Int(sum.calories)) kcal") }
             }
+            .padding(.bottom, 6)
+        }
+    }
+}
+
+// MARK: - Voice settings
+
+/// Spoken alerts: on or off, AirPods or the watch's speaker, which French voice, and a test.
+struct VoiceSettingsView: View {
+    @AppStorage(Voice.onKey) private var on = true
+    @AppStorage(Voice.outKey) private var out = "airpods"
+    @AppStorage(Voice.idKey) private var voiceId = ""
+    @State private var testing = false
+
+    var body: some View {
+        let voices = Voice.frenchVoices()
+        List {
+            Toggle("Annonces vocales", isOn: $on)
+            if on {
+                Picker("Sortie", selection: $out) {
+                    Text("AirPods").tag("airpods")
+                    Text("Montre").tag("watch")
+                }
+                Picker("Voix", selection: $voiceId) {
+                    Text(voices.first.map { "Auto : \(Voice.label($0))" } ?? "Automatique").tag("")
+                    ForEach(voices, id: \.identifier) { v in
+                        Text(Voice.label(v)).tag(v.identifier)
+                    }
+                }
+                Button {
+                    test()
+                } label: {
+                    Label(testing ? "Écoute…" : "Tester la voix", systemImage: "play.fill")
+                }
+                .disabled(testing)
+            }
+            Section {
+                Text(out == "airpods"
+                     ? "La voix passe par les AirPods quand ils sont connectés, sinon par la montre. Avant une course guidée, la montre propose de les connecter."
+                     : "La voix passe par le haut-parleur de la montre.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .listRowBackground(Color.clear)
+            }
+        }
+        .navigationTitle("Voix")
+    }
+
+    private func test() {
+        testing = true
+        Voice.shared.prepare { _ in
+            Voice.shared.say("Trop lent, accélère.")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { testing = false }
         }
     }
 }

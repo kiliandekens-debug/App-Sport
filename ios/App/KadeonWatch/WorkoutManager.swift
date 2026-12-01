@@ -161,6 +161,8 @@ final class RunManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HK
     @Published private(set) var elevation: Double = 0
     /// « Monte à 10 % », shown at each palier.
     @Published private(set) var changeText = ""
+    /// The phrase the voice is saying (« Trop lent, accélère. »), shown a few seconds.
+    @Published private(set) var spoken: String?
 
     /// Called with the finished run (for the iPhone): start, secs, meters, hr, kcal, splits.
     var onFinish: (([String: Any]) -> Void)?
@@ -185,7 +187,7 @@ final class RunManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HK
     private var lastWarnAt: Double = -100
     private var lastSpokenAt: Double = -100
     private var spokenInStep = 0
-    private let voice = Voice()
+    private var voice: Voice { Voice.shared }
     private var still = 0
     private var moving = 0
     private var manualPause = false
@@ -413,8 +415,17 @@ final class RunManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HK
             if outside >= 15, !indoor, spokenInStep < 2, elapsed - lastSpokenAt > 60 {
                 lastSpokenAt = elapsed
                 spokenInStep += 1
-                voice.say(w > 0 ? "Trop rapide, ralentis." : "Trop lent, accélère.")
+                announce(w > 0 ? "Trop rapide, ralentis." : "Trop lent, accélère.")
             }
+        }
+    }
+
+    /// Spoken alert, also written on the screen for a few seconds.
+    private func announce(_ text: String) {
+        guard voice.say(text) else { return }
+        spoken = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            if self?.spoken == text { self?.spoken = nil }
         }
     }
 
@@ -668,23 +679,106 @@ final class RunManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HK
     }
 }
 
-/// Short spoken alerts in French, over the music (lowered while speaking), in the AirPods
-/// or through the watch's speaker.
+/// Short spoken alerts in French, in the AirPods when they are connected, else through the
+/// watch's speaker (music lowered while speaking).
+/// On the watch, sound reaches Bluetooth headphones only with the long-form route sharing
+/// policy; without it, it always plays on the speaker. Activating that route shows the
+/// system's AirPods picker when none are connected, so it is opened once before the run
+/// (prepare), never in the middle of it.
 final class Voice: NSObject, AVSpeechSynthesizerDelegate {
+    static let shared = Voice()
+    static let onKey = "voice.on"
+    static let outKey = "voice.out"     // "airpods" or "watch"
+    static let idKey = "voice.id"       // voice identifier, empty = the best French one
+
     private let synth = AVSpeechSynthesizer()
+    /// AirPods reached before this run.
+    private(set) var headphones = false
 
     override init() {
         super.init()
         synth.delegate = self
     }
 
-    func say(_ text: String) {
-        guard !synth.isSpeaking else { return }
+    var enabled: Bool { UserDefaults.standard.object(forKey: Self.onKey) as? Bool ?? true }
+    var wantsHeadphones: Bool { (UserDefaults.standard.string(forKey: Self.outKey) ?? "airpods") == "airpods" }
+
+    /// French voices installed, the most natural first (premium, then enhanced), France first.
+    static func frenchVoices() -> [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.hasPrefix("fr") }
+            .sorted { a, b in
+                if a.quality.rawValue != b.quality.rawValue { return a.quality.rawValue > b.quality.rawValue }
+                if (a.language == "fr-FR") != (b.language == "fr-FR") { return a.language == "fr-FR" }
+                return a.name < b.name
+            }
+    }
+
+    /// « Amélie (premium) », « Thomas (améliorée) », « Thomas (Canada) ».
+    static func label(_ v: AVSpeechSynthesisVoice) -> String {
+        var bits: [String] = []
+        switch v.quality {
+        case .premium: bits.append("premium")
+        case .enhanced: bits.append("améliorée")
+        default: break
+        }
+        if v.language == "fr-CA" { bits.append("Canada") }
+        if v.language == "fr-BE" { bits.append("Belgique") }
+        if v.language == "fr-CH" { bits.append("Suisse") }
+        return bits.isEmpty ? v.name : "\(v.name) (\(bits.joined(separator: ", ")))"
+    }
+
+    var chosenVoice: AVSpeechSynthesisVoice? {
+        if let id = UserDefaults.standard.string(forKey: Self.idKey), !id.isEmpty, let v = AVSpeechSynthesisVoice(identifier: id) { return v }
+        return Self.frenchVoices().first ?? AVSpeechSynthesisVoice(language: "fr-FR")
+    }
+
+    /// Before a run: with AirPods chosen, opens their route once (the system offers to connect
+    /// them if they are not), then lets the music go on. done(true): the voice will use them.
+    func prepare(_ done: ((Bool) -> Void)? = nil) {
+        #if DEBUG
+        if WatchStore.demoScene != nil { headphones = true; done?(true); return }
+        #endif
+        headphones = false
+        guard enabled, wantsHeadphones else { done?(false); return }
         let a = AVAudioSession.sharedInstance()
-        try? a.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
+        guard (try? a.setCategory(.playback, mode: .voicePrompt, policy: .longFormAudio, options: [])) != nil else { done?(false); return }
+        a.activate(options: []) { ok, _ in
+            DispatchQueue.main.async {
+                self.headphones = ok
+                try? a.setActive(false, options: .notifyOthersOnDeactivation)
+                done?(ok)
+            }
+        }
+    }
+
+    /// Says the text; false when the voice is off or already speaking.
+    @discardableResult
+    func say(_ text: String) -> Bool {
+        guard enabled, !synth.isSpeaking else { return false }
+        let a = AVAudioSession.sharedInstance()
+        if headphones, (try? a.setCategory(.playback, mode: .voicePrompt, policy: .longFormAudio, options: [])) != nil {
+            a.activate(options: []) { ok, _ in
+                DispatchQueue.main.async {
+                    if ok { self.speak(text) } else { self.headphones = false; self.speakOnWatch(text) }
+                }
+            }
+        } else {
+            speakOnWatch(text)
+        }
+        return true
+    }
+
+    private func speakOnWatch(_ text: String) {
+        let a = AVAudioSession.sharedInstance()
+        try? a.setCategory(.playback, mode: .voicePrompt, policy: .default, options: [.duckOthers])
         try? a.setActive(true)
+        speak(text)
+    }
+
+    private func speak(_ text: String) {
         let u = AVSpeechUtterance(string: text)
-        u.voice = AVSpeechSynthesisVoice(language: "fr-FR")
+        u.voice = chosenVoice
         u.rate = AVSpeechUtteranceDefaultSpeechRate
         synth.speak(u)
     }
@@ -731,5 +825,6 @@ extension RunManager {
     }
 
     func demoSummary(_ s: RunSummary) { summary = s }
+    func demoSpoken(_ t: String) { spoken = t }
 }
 #endif

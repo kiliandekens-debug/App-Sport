@@ -386,6 +386,9 @@ extension WatchStore {
         case "run-in": runner.demo(run, step: 5, inStep: 18, pace: 368, hr: 152)
         case "run-slow": runner.demo(run, step: 5, inStep: 32, pace: 392, hr: 149)
         case "run-fast": runner.demo(run, step: 5, inStep: 46, pace: 352, hr: 158)
+        case "run-spoken":
+            runner.demo(run, step: 5, inStep: 32, pace: 392, hr: 149)
+            runner.demoSpoken("Trop lent, accélère.")
         case "recovery": runner.demo(run, step: 6, inStep: 28, pace: 455, hr: 141)
         case "block": runner.demo(run, step: 13, inStep: 5, pace: 430, hr: 146, efforts: ["ok", "ok", "fast", "ok", "ok", "slow"],
                                   block: BlockToast(efforts: 6, workSecs: 360, inBandSecs: 288, banded: true))

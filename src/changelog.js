@@ -6,6 +6,18 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.41.0', date: '2026-12-01', title: 'Montre : voix dans les AirPods et écrans revus',
+    items: [
+      'Montre Kadence (après mise à jour de l\'app) : la voix du coach passe dans tes AirPods quand ils sont connectés, sinon par la montre. Avant une course guidée, la montre propose de les connecter et affiche où sortira la voix.',
+      'Nouveau réglage « Voix et AirPods » en bas de l\'accueil de la montre : couper les annonces, choisir la sortie et la voix française la plus naturelle installée, et l\'écouter.',
+      'Pendant un effort : une barre montre l\'avancement de l\'étape et une jauge place ton allure dans la plage cible. La phrase dite par la voix s\'affiche quelques secondes.',
+      'La zone cardiaque s\'affiche en barres (Z4 : 4 barres sur 5) au lieu d\'une couleur, pour ne plus se confondre avec le vert « dans la cible ».',
+      'Récupération : l\'allure du prochain effort est rappelée. Avant le départ, la séance tient en trois lignes et Démarrer se voit sans faire défiler.',
+      'Muscu : l\'avancement de la séance (exercice 2/5) sous le nom de l\'exercice.',
+      'Le logo Kadence sur l\'accueil de la montre, et le même bilan « Bien joué » pour la course et la muscu, avec OK visible tout de suite.',
+    ],
+  },
+  {
     version: '1.40.4', date: '2026-12-01', title: 'Petit correctif',
     items: [
       'Course, avant le début du plan : la carte donne maintenant la date de ta première sortie, au lieu de la date de début du plan (qui pouvait être aujourd\'hui alors que la première sortie est demain).',
