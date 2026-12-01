@@ -723,7 +723,7 @@ export default function Course() {
 
         {!draft && tab === 'seance' && notStarted && (
           <div className="card stack" style={{ gap: 6 }}>
-            <span style={{ fontWeight: 650 }}>Ton programme commence le {new Date(`${String(profile.started_on).slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+            <span style={{ fontWeight: 650 }}>Ta première sortie est prévue le {new Date(`${firstSession.ymd}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
             <span className="small muted" style={{ lineHeight: 1.45 }}>D'ici là : footing facile si tu veux, 30 min maximum.</span>
           </div>
         )}

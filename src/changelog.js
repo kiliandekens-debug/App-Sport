@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.40.4', date: '2026-12-01', title: 'Petit correctif',
+    items: [
+      'Course, avant le début du plan : la carte donne maintenant la date de ta première sortie, au lieu de la date de début du plan (qui pouvait être aujourd\'hui alors que la première sortie est demain).',
+    ],
+  },
+  {
     version: '1.40.3', date: '2026-11-30', title: 'Montre : effort plus lisible',
     items: [
       'Montre Kadence (après mise à jour de l\'app) : pendant un effort, le temps restant et l\'allure s\'affichent en grand, à la même taille. L\'allure est verte dans la cible, jaune en dehors, et le ✓ ou la flèche est à côté du titre. La FC est en grand en bas, avec sa zone et la distance.',
