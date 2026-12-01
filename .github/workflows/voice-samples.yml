@@ -1,0 +1,47 @@
+# Spoken alerts of the watch, recorded with open-source neural voices (Piper, Kokoro) instead
+# of the watch's own robotic French voice. Run by hand: makes one sample per voice, pushed
+# to the voice-samples branch, to listen and choose.
+name: Voice samples
+
+on:
+  workflow_dispatch:
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng ffmpeg > /dev/null
+          pip install -q piper-tts==1.2.0 soundfile numpy
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "kokoro>=0.9" "misaki[fr]" || pip install -q "kokoro>=0.9"
+      - name: Piper voices
+        run: |
+          mkdir -p voices out
+          HF=https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR
+          for v in siwis/medium tom/medium upmc/medium mls/medium gilles/low; do
+            n="fr_FR-${v%/*}-${v#*/}"
+            curl -sfL "$HF/$v/$n.onnx" -o "voices/$n.onnx"
+            curl -sfL "$HF/$v/$n.onnx.json" -o "voices/$n.onnx.json"
+          done
+          ls -la voices
+      - name: Samples
+        run: python3 scripts/voice_samples.py
+      - name: Push to the voice-samples branch
+        run: |
+          git checkout -q -B voice-samples
+          rm -rf voice-samples && mkdir voice-samples && cp out/*.mp3 out/*.txt voice-samples/ 2>/dev/null || true
+          node -e "const f='vercel.json',j=require('./'+f);j.git={deploymentEnabled:false};require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+          git add -f voice-samples vercel.json
+          git -c user.name="Kadeon CI" -c user.email="ci@kadeon.be" commit -qm "Échantillons de voix ${GITHUB_SHA::7}"
+          git push -fq origin HEAD:refs/heads/voice-samples
+          ls voice-samples
