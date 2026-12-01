@@ -685,13 +685,20 @@ final class RunManager: NSObject, ObservableObject, HKWorkoutSessionDelegate, HK
 /// policy; without it, it always plays on the speaker. Activating that route shows the
 /// system's AirPods picker when none are connected, so it is opened once before the run
 /// (prepare), never in the middle of it.
-final class Voice: NSObject, AVSpeechSynthesizerDelegate {
+/// The alerts are recorded (VoiceClips, made by scripts/voice_samples.py with the open voices
+/// Pierre and Siwis, far clearer than the watch's own); any other text falls back to the
+/// watch's best French voice.
+final class Voice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
     static let shared = Voice()
     static let onKey = "voice.on"
     static let outKey = "voice.out"     // "airpods" or "watch"
-    static let idKey = "voice.id"       // voice identifier, empty = the best French one
+    static let idKey = "voice.id"       // "" = Pierre, "clip:siwis", or a watch voice identifier
+
+    /// The recorded phrases (text → file key: VoiceClips/<voice>-<key>.m4a).
+    static let clips: [String: String] = ["Trop lent, accélère.": "slow", "Trop rapide, ralentis.": "fast"]
 
     private let synth = AVSpeechSynthesizer()
+    private var player: AVAudioPlayer?
     /// AirPods reached before this run.
     private(set) var headphones = false
 
@@ -728,8 +735,18 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         return bits.isEmpty ? v.name : "\(v.name) (\(bits.joined(separator: ", ")))"
     }
 
+    private var chosenId: String { UserDefaults.standard.string(forKey: Self.idKey) ?? "" }
+
+    /// The recorded voice chosen (« pierre », « siwis »), nil for a voice of the watch.
+    var clipVoice: String? {
+        let id = chosenId
+        if id.isEmpty { return "pierre" }
+        return id.hasPrefix("clip:") ? String(id.dropFirst(5)) : nil
+    }
+
     var chosenVoice: AVSpeechSynthesisVoice? {
-        if let id = UserDefaults.standard.string(forKey: Self.idKey), !id.isEmpty, let v = AVSpeechSynthesisVoice(identifier: id) { return v }
+        let id = chosenId
+        if !id.isEmpty, !id.hasPrefix("clip:"), let v = AVSpeechSynthesisVoice(identifier: id) { return v }
         return Self.frenchVoices().first ?? AVSpeechSynthesisVoice(language: "fr-FR")
     }
 
@@ -755,7 +772,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     /// Says the text; false when the voice is off or already speaking.
     @discardableResult
     func say(_ text: String) -> Bool {
-        guard enabled, !synth.isSpeaking else { return false }
+        guard enabled, !synth.isSpeaking, !(player?.isPlaying ?? false) else { return false }
         let a = AVAudioSession.sharedInstance()
         if headphones, (try? a.setCategory(.playback, mode: .voicePrompt, policy: .longFormAudio, options: [])) != nil {
             a.activate(options: []) { ok, _ in
@@ -777,6 +794,13 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     private func speak(_ text: String) {
+        if let name = clipVoice, let key = Self.clips[text],
+           let url = Bundle.main.url(forResource: "\(name)-\(key)", withExtension: "m4a", subdirectory: "VoiceClips"),
+           let p = try? AVAudioPlayer(contentsOf: url) {
+            player = p
+            p.delegate = self
+            if p.play() { return }
+        }
         let u = AVSpeechUtterance(string: text)
         u.voice = chosenVoice
         u.rate = AVSpeechUtteranceDefaultSpeechRate
@@ -785,6 +809,11 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         // Music back to its normal volume.
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        self.player = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

@@ -1820,9 +1820,11 @@ struct VoiceSettingsView: View {
                     Text("Montre").tag("watch")
                 }
                 Picker("Voix", selection: $voiceId) {
-                    Text(voices.first.map { "Auto : \(Voice.label($0))" } ?? "Automatique").tag("")
+                    // Recorded voices first ("" = Pierre, the default), then the watch's own.
+                    Text("Pierre").tag("")
+                    Text("Siwis").tag("clip:siwis")
                     ForEach(voices, id: \.identifier) { v in
-                        Text(Voice.label(v)).tag(v.identifier)
+                        Text("Montre : \(Voice.label(v))").tag(v.identifier)
                     }
                 }
                 Button {

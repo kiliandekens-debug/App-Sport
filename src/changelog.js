@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.42.0', date: '2026-12-01', title: 'Montre : une vraie voix de coach',
+    items: [
+      'Montre Kadence (après mise à jour de l\'app) : « Trop lent, accélère » et « Trop rapide, ralentis » sont dits par une voix enregistrée, bien plus claire que la voix de la montre : Pierre par défaut, ou Siwis dans Voix et AirPods.',
+    ],
+  },
+  {
     version: '1.41.0', date: '2026-12-01', title: 'Montre : voix dans les AirPods et écrans revus',
     items: [
       'Montre Kadence (après mise à jour de l\'app) : la voix du coach passe dans tes AirPods quand ils sont connectés, sinon par la montre. Avant une course guidée, la montre propose de les connecter et affiche où sortira la voix.',

@@ -25,6 +25,7 @@
 		536CEFD38B3C7F083BA7CAEA /* WorkoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCE74C73B7A1522C3169A93A /* WorkoutManager.swift */; };
 		7B30CAF894C376D7B80B1166 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6478BCBA43AF8F259D052E14 /* ContentView.swift */; };
 		B5AD287FB25E8AFD266F7021 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 72FC8916A51A52F627D3BBB8 /* Assets.xcassets */; };
+		C1A0D5E7F2B34A6C8D9E0F12 /* VoiceClips in Resources */ = {isa = PBXBuildFile; fileRef = C1A0D5E7F2B34A6C8D9E0F11 /* VoiceClips */; };
 		C73BF638E58C5EFE492867B2 /* KadeonWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 32AC98853214F7B99493D370 /* KadeonWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DDC07880B731D6E4F8AA8B3E /* RunScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA65AE131D4685EC4AB76C41 /* RunScheduler.swift */; };
 		50D8670FFFC9089A57EAB831 /* LiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACD46B9B6563C081C1DFA31D /* LiveSession.swift */; };
@@ -60,6 +61,7 @@
 		6478BCBA43AF8F259D052E14 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		32AC98853214F7B99493D370 /* KadeonWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KadeonWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		72FC8916A51A52F627D3BBB8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C1A0D5E7F2B34A6C8D9E0F11 /* VoiceClips */ = {isa = PBXFileReference; lastKnownFileType = folder; path = VoiceClips; sourceTree = "<group>"; };
 		824DB2534957C49F181BAA44 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7B6351EFF25E2425B389A2A3 /* KadeonWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KadeonWatch.entitlements; sourceTree = "<group>"; };
 		BA65AE131D4685EC4AB76C41 /* RunScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunScheduler.swift; sourceTree = "<group>"; };
@@ -152,6 +154,7 @@
 				BCE74C73B7A1522C3169A93A /* WorkoutManager.swift */,
 				6478BCBA43AF8F259D052E14 /* ContentView.swift */,
 				72FC8916A51A52F627D3BBB8 /* Assets.xcassets */,
+				C1A0D5E7F2B34A6C8D9E0F11 /* VoiceClips */,
 				824DB2534957C49F181BAA44 /* Info.plist */,
 				7B6351EFF25E2425B389A2A3 /* KadeonWatch.entitlements */,
 			);
@@ -304,6 +307,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B5AD287FB25E8AFD266F7021 /* Assets.xcassets in Resources */,
+				C1A0D5E7F2B34A6C8D9E0F12 /* VoiceClips in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
