@@ -113,49 +113,152 @@ private struct Countdown: View {
     }
 }
 
-/// Lock screen banner (and Apple Watch Smart Stack).
+/// The ring of the lock screen: the rest burning down around the countdown, or the set
+/// to do (« 3/4 ») with the session's progress around it.
+private struct Ring: View {
+    let look: Look
+
+    /// « 3/4 » from « Série 3/4 », else the session's sets.
+    private var rank: String {
+        if let last = look.st.setLabel.split(separator: " ").last, last.contains("/") { return String(last) }
+        return "\(look.st.done)/\(look.st.total)"
+    }
+    private var sessionShare: CGFloat {
+        look.st.total > 0 ? CGFloat(look.st.done) / CGFloat(look.st.total) : 0
+    }
+
+    var body: some View {
+        ZStack {
+            if look.resting, let r = look.restRange {
+                ProgressView(timerInterval: r, countsDown: true) {
+                    EmptyView()
+                } currentValueLabel: {
+                    EmptyView()
+                }
+                .progressViewStyle(.circular)
+                .tint(look.tint)
+                .labelsHidden()
+                VStack(spacing: 0) {
+                    Text(timerInterval: r, countsDown: true)
+                        .font(.system(size: 26, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 70)
+                    Text("repos")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .foregroundStyle(look.tint)
+                }
+            } else {
+                Circle()
+                    .stroke(Color.white.opacity(0.14), lineWidth: 7)
+                Circle()
+                    .trim(from: 0, to: max(0.02, sessionShare))
+                    .stroke(look.tint, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                VStack(spacing: 0) {
+                    Text(rank)
+                        .font(.system(size: 26, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.6)
+                    Text(look.restOver ? "c'est parti" : look.st.ex >= 0 ? "série" : "séance")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .foregroundStyle(look.tint)
+                }
+                .padding(.horizontal, 10)
+            }
+        }
+        .frame(width: 92, height: 92)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Lock screen banner (and Apple Watch Smart Stack): the ring on the left, the set on the
+/// right, then the heart rate and the buttons on one line.
 private struct LockScreen: View {
     let look: Look
 
+    private var state: Text {
+        if look.resting { return Text("Repos · ").foregroundColor(look.tint) + Text(look.st.setLabel) }
+        if look.restOver { return Text("C'est reparti · ").foregroundColor(look.tint) + Text(look.st.setLabel) }
+        return Text(look.st.setLabel)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(look.resting ? "Repos" : look.restOver ? "C'est reparti" : look.st.setLabel)
-                        .font(.system(.caption, design: .rounded).weight(.semibold))
-                        .foregroundStyle(look.tint)
-                    Text(look.st.exercise)
-                        .font(.system(.headline, design: .rounded))
+        HStack(alignment: .center, spacing: 14) {
+            Ring(look: look)
+            VStack(alignment: .leading, spacing: 3) {
+                (state + Text(look.st.total > 0 ? " · séance \(look.st.done)/\(look.st.total)" : ""))
+                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(look.st.exercise)
+                    .font(.system(.headline, design: .rounded).weight(.heavy))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if look.record {
+                    Label("\(look.st.record) = record", systemImage: "trophy.fill")
+                        .font(.system(.subheadline, design: .rounded).weight(.heavy))
+                        .foregroundStyle(gold)
                         .lineLimit(1)
-                    if !look.st.next.isEmpty {
-                        Text(look.resting ? "Ensuite : \(look.st.next)" : look.st.next)
-                            .font(.system(.subheadline, design: .rounded))
-                            .foregroundStyle(.secondary)
+                        .minimumScaleFactor(0.8)
+                } else if !look.st.next.isEmpty {
+                    if look.resting {
+                        (Text("Ensuite ").foregroundColor(.secondary) + Text(look.st.next))
+                            .font(.system(.subheadline, design: .rounded).weight(.bold))
+                            .lineLimit(1)
+                    } else {
+                        Text(look.st.next)
+                            .font(.system(.title3, design: .rounded).weight(.heavy))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                 }
-                Spacer(minLength: 8)
-                if look.resting, let r = look.restRange {
-                    Countdown(range: r)
-                        .font(.system(size: 34, weight: .semibold, design: .rounded))
-                        .foregroundStyle(look.tint)
-                        .frame(maxWidth: 110, alignment: .trailing)
-                } else {
-                    Text("\(look.st.done)/\(look.st.total)")
-                        .font(.system(.title3, design: .rounded).weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    HeartLine(look: look)
+                    Spacer(minLength: 0)
+                    RingButtons(look: look)
                 }
+                .padding(.top, 2)
             }
-            if look.resting, let r = look.restRange {
-                Fuse(range: r, tint: look.tint)
-            }
-            HeartLine(look: look)
-            if look.record {
-                RecordLine(text: look.st.record)
-            }
-            Buttons(look: look)
         }
-        .padding(16)
+        .padding(14)
+    }
+}
+
+/// Compact buttons of the lock screen: « +15 s » and a round « Passer » during the rest,
+/// « Valider » when a set is waiting.
+private struct RingButtons: View {
+    let look: Look
+
+    var body: some View {
+        if look.resting {
+            HStack(spacing: 6) {
+                Button(intent: AddRestIntent()) {
+                    Text("+15 s")
+                }
+                .tint(.white.opacity(0.2))
+                Button(intent: SkipRestIntent()) {
+                    Label("Passer", systemImage: "forward.end.fill")
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(.black)
+                }
+                .tint(look.tint)
+            }
+            .font(.system(.footnote, design: .rounded).weight(.bold))
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+        } else if !look.st.validated && look.st.ex >= 0 && look.st.reps > 0 {
+            Button(intent: ValidateSetIntent()) {
+                Label("Valider", systemImage: "checkmark")
+                    .foregroundStyle(.black)
+            }
+            .tint(look.tint)
+            .font(.system(.subheadline, design: .rounded).weight(.heavy))
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+        }
     }
 }
 
@@ -216,7 +319,7 @@ struct SessionLiveActivity: Widget {
                         .foregroundStyle(look.tint)
                         .frame(maxWidth: 44)
                 } else {
-                    Text(look.st.next)
+                    Text(look.st.next.replacingOccurrences(of: " kg", with: ""))
                         .font(.system(.caption2, design: .rounded).weight(.semibold))
                         .foregroundStyle(look.restOver ? go : look.record ? gold : .primary)
                         .lineLimit(1)

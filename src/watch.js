@@ -185,14 +185,14 @@ export function liveState(s, data) {
   if (!warm && kg > 0 && reps > 0 && best?.e1rm) {
     const today = Math.max(0, ...e.sets.filter((y) => y.done && y.type !== 'warmup').map((y) => num(y.kg) * (1 + num(y.reps) / 30)));
     const beats = (r) => kg * (1 + r / 30) > Math.max(best.e1rm, today);
-    if (beats(reps)) record = `${fmtKg(kg)} × ${reps}`;
-    else if (beats(reps + 1)) record = `${fmtKg(kg)} × ${reps + 1}`;
+    if (beats(reps)) record = `${fmtKg(kg)} kg × ${reps}`;
+    else if (beats(reps + 1)) record = `${fmtKg(kg)} kg × ${reps + 1}`;
   }
   return {
     ...base,
     exercise: e.name,
     setLabel: `${warm ? 'Échauffement' : 'Série'} ${rank}/${of}`,
-    next: kg > 0 ? `${fmtKg(kg)} × ${reps}` : `× ${reps}`,
+    next: kg > 0 ? `${fmtKg(kg)} kg × ${reps}` : `${reps} rep${reps > 1 ? 's' : ''}`,
     record,
     ex: s.current,
     name: e.name,
@@ -313,7 +313,7 @@ export async function sendRunToWatch(session) {
 export async function testLive(stillIdle) {
   const now = Date.now();
   const demo = {
-    title: 'Test', exercise: 'Développé couché', setLabel: 'Série 2/4', next: '80 × 8', record: '80 × 9',
+    title: 'Test', exercise: 'Développé couché', setLabel: 'Série 2/4', next: '80 kg × 8', record: '80 kg × 9',
     restStart: now, restEnd: now + 30000, done: 1, total: 4, ex: -1, name: '', set: -1, kg: 80, reps: 8, rest: 90,
   };
   try {

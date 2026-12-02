@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.43.0', date: '2026-12-02', title: 'Écran verrouillé : nouvelle bannière de séance',
+    items: [
+      'App iPhone (après mise à jour) : pendant le repos, le chrono est au centre d\'un anneau qui se vide, avec la série, l\'exercice et la suite à côté. Le cœur et les boutons « +15 s » et « Passer » tiennent sur une seule ligne.',
+      'Les charges affichent l\'unité (« Ensuite 41 kg × 6 ») et l\'avancement de la séance reste visible pendant le repos.',
+    ],
+  },
+  {
     version: '1.42.1', date: '2026-12-02', title: 'Petits correctifs',
     items: [
       'Progrès : la courbe des reps affiche « 1 rep » et non plus « 1 reps ».',
