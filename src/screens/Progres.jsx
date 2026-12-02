@@ -32,7 +32,7 @@ const METRICS = [
   ['e1rm', '1RM estimé', (v) => `${fmtKg(Math.round(v * 2) / 2)} kg`],
   ['maxKg', 'Charge max', (v) => `${fmtKg(v)} kg`],
   ['vol', 'Volume', (v) => `${fmtInt(v)} kg`],
-  ['maxReps', 'Reps', (v) => `${v} reps`],
+  ['maxReps', 'Reps', (v) => `${v} rep${v > 1 ? 's' : ''}`],
 ];
 
 // Strength trend on the estimated 1RM: progress over the last 8 weeks, or a plateau
