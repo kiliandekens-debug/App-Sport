@@ -10,7 +10,8 @@ export function usualHour(logs) {
     .map((l) => { const d = new Date(new Date(l.done_at).getTime() - l.duration_s * 1000); return d.getHours() + d.getMinutes() / 60; })
     .sort((a, b) => a - b);
   if (!hours.length) return 18;
-  return Math.round(hours[Math.floor(hours.length / 2)]);
+  // 23:30 or later rounds to 23 h, not 24 h (no such hour in the forecast).
+  return Math.min(23, Math.round(hours[Math.floor(hours.length / 2)]));
 }
 
 // The main target pace of a session (s/km): its main block, or the work part of its reps.

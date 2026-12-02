@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.42.1', date: '2026-12-02', title: 'Petits correctifs',
+    items: [
+      'Progrès : la courbe des reps affiche « 1 rep » et non plus « 1 reps ».',
+      'Météo de la course : si tu cours d\'habitude vers 23 h 30 ou plus tard, la carte affiche bien la prévision de 23 h au lieu de rester vide.',
+    ],
+  },
+  {
     version: '1.42.0', date: '2026-12-01', title: 'Montre : une vraie voix de coach',
     items: [
       'Montre Kadence (après mise à jour de l\'app) : « Trop lent, accélère » et « Trop rapide, ralentis » sont dits par une voix enregistrée, bien plus claire que la voix de la montre : Pierre par défaut, ou Siwis dans Voix et AirPods.',
