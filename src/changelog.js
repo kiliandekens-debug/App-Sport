@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.43.2', date: '2026-12-03', title: 'Ouverture instantanée',
+    items: [
+      'L\'app s\'ouvre tout de suite sur tes dernières données au lieu d\'afficher des blocs gris pendant le chargement. Les nouveautés arrivent juste après, en arrière-plan. Ça marche aussi sans réseau.',
+      'Séance : pendant le repos, le chrono en haut à droite ne sort plus du cadre quand la séance est longue (« 2 998 kg », « 12/20 séries »).',
+    ],
+  },
+  {
     version: '1.43.1', date: '2026-12-03', title: 'Petit correctif',
     items: [
       'Écran verrouillé : une série dont les reps ne sont pas encore saisies n\'affiche plus « 0 rep » ni « 40 kg × 0 », juste la charge (ou rien).',

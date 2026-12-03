@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { supabase, configured } from './supabase.js';
-import { DataProvider, useData } from './data.jsx';
+import { DataProvider, useData, clearDataCache } from './data.jsx';
 import { SessionProvider } from './session.jsx';
 import { Nav, Loading } from './components.jsx';
 import Login from './screens/Login.jsx';
@@ -37,7 +37,7 @@ export default function App() {
   useEffect(() => {
     if (!configured) return;
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((e, s) => { setSession(s); if (e === 'PASSWORD_RECOVERY') setRecovery(true); });
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT') clearDataCache(); setSession(s); if (e === 'PASSWORD_RECOVERY') setRecovery(true); });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -56,7 +56,7 @@ export default function App() {
   }
 
   return (
-    <DataProvider>
+    <DataProvider userId={session.user.id}>
       <SessionProvider>
         <Shell user={session.user} />
       </SessionProvider>

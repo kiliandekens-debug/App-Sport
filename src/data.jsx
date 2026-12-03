@@ -5,15 +5,40 @@ import { isNative, healthRuns, healthLinked, runIntervals } from './native.js';
 import { buildPlan, runVerdict, ymd } from './lib/running.js';
 import { loadAccess, redeemPendingCode, hasHealthConsent } from './beta.js';
 import { WALKS } from './lib/treadmill.js';
+import { VERSION } from './changelog.js';
 
 const DataCtx = createContext(null);
 
 // Every run column but `track` (the curves, loaded only when a run is opened).
 const RUN_COLS = 'id,user_id,done_at,session_key,kind,distance_km,duration_s,avg_hr,calories,feel,notes,source,created_at,splits,activity,speed_kmh,incline_pct,elevation_m,segments,stats,shoe_id';
 
-export function DataProvider({ children }) {
-  const [raw, setRaw] = useState({ workouts: [], custom: [], plans: [], routines: [], runProfile: null, runLogs: [], superadmin: false, access: { beta: null, premium: false }, program: null, shoes: [] });
-  const [loading, setLoading] = useState(true);
+// Last data loaded, kept on the device: the app opens on it at once and refreshes in the
+// background, instead of waiting for the whole history at each launch. One copy per account
+// and per version (the shape may change from one release to the next), wiped at sign-out.
+const CACHE = 'ks-data:';
+const cacheKey = (userId) => `${CACHE}${VERSION}:${userId}`;
+function readCache(userId) {
+  if (!userId) return null;
+  try { const v = JSON.parse(localStorage.getItem(cacheKey(userId)) || 'null'); return v && Array.isArray(v.workouts) ? v : null; } catch { return null; }
+}
+function writeCache(userId, raw) {
+  if (!userId) return;
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) { const k = localStorage.key(i); if (k?.startsWith(CACHE) && k !== cacheKey(userId)) localStorage.removeItem(k); }
+    localStorage.setItem(cacheKey(userId), JSON.stringify(raw));
+  } catch { /* full or private mode: next launch loads from the network */ }
+}
+export function clearDataCache() {
+  try { for (let i = localStorage.length - 1; i >= 0; i -= 1) { const k = localStorage.key(i); if (k?.startsWith(CACHE)) localStorage.removeItem(k); } } catch { /* private mode */ }
+}
+
+export function DataProvider({ userId, children }) {
+  const [cached] = useState(() => readCache(userId));
+  const [raw, setRaw] = useState(cached || { workouts: [], custom: [], plans: [], routines: [], runProfile: null, runLogs: [], superadmin: false, access: { beta: null, premium: false }, program: null, shoes: [] });
+  // `loading`: nothing to show yet. `synced`: the data comes from the database (not the cache):
+  // the automatic writes (Apple Health import, linking runs to the plan) wait for it.
+  const [loading, setLoading] = useState(!cached);
+  const [synced, setSynced] = useState(false);
   const [error, setError] = useState(null);
 
   const refresh = useCallback(async () => {
@@ -36,14 +61,17 @@ export function DataProvider({ children }) {
       for (const w of byId.values()) w.sets.sort((a, b) => a.position - b.position || a.set_index - b.set_index);
       // The strength programme chosen (fixed coach programme), kept with the account.
       const program = userRes?.data?.user?.user_metadata?.program || null;
-      setRaw({ workouts: [...byId.values()], custom, plans, routines, runLogs, runProfile: runProfileRes.data || null, superadmin: adminRes.data === true, access, program, shoes });
+      const next = { workouts: [...byId.values()], custom, plans, routines, runLogs, runProfile: runProfileRes.data || null, superadmin: adminRes.data === true, access, program, shoes };
+      setRaw(next);
+      setSynced(true);
       setError(null);
+      writeCache(userId, next);
     } catch (e) {
       setError(e.message || String(e));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -58,7 +86,7 @@ export function DataProvider({ children }) {
   // iPhone app linked to Apple Health: new runs come in by themselves at each launch.
   const [healthDone, setHealthDone] = useState(false);
   useEffect(() => {
-    if (loading || healthDone || !isNative() || !healthLinked()) return;
+    if (!synced || healthDone || !isNative() || !healthLinked()) return;
     setHealthDone(true);
     // Only with the explicit consent for health data (asked at the first import).
     supabase.auth.getUser()
@@ -66,7 +94,7 @@ export function DataProvider({ children }) {
       .then((runs) => importRuns(runs, raw.runLogs))
       .then((res) => { if (res.added) refresh(); })
       .catch(() => { /* access withdrawn or offline: the manual import still works */ });
-  }, [loading, healthDone, raw.runLogs, refresh]);
+  }, [synced, healthDone, raw.runLogs, refresh]);
 
   const value = useMemo(() => {
     const data = analyse(raw.workouts);
@@ -74,20 +102,20 @@ export function DataProvider({ children }) {
     // Walks (tapis, marche inclinée) are kept apart: they must not change the running level or the plan.
     const runLogs = raw.runLogs.filter((l) => !WALKS.has(l.activity));
     const walkLogs = raw.runLogs.filter((l) => WALKS.has(l.activity));
-    return { ...data, custom: raw.custom, routines: raw.routines, runProfile: raw.runProfile, program: raw.program, runLogs, walkLogs, allLogs: raw.runLogs, shoes: raw.shoes || [], superadmin: raw.superadmin, access: raw.access, betaNotice, closeBetaNotice: () => setBetaNotice(null), plans, loading, error, refresh };
-  }, [raw, loading, error, refresh, betaNotice]);
+    return { ...data, custom: raw.custom, routines: raw.routines, runProfile: raw.runProfile, program: raw.program, runLogs, walkLogs, allLogs: raw.runLogs, shoes: raw.shoes || [], superadmin: raw.superadmin, access: raw.access, betaNotice, closeBetaNotice: () => setBetaNotice(null), plans, loading, synced, error, refresh };
+  }, [raw, loading, synced, error, refresh, betaNotice]);
 
   // Runs imported from Apple Health or Strava are linked to the planned session of the same
   // day; on the iPhone, the intervals recorded by the watch are compared with the plan.
   const linking = useRef(false);
   useEffect(() => {
-    if (loading || linking.current || !raw.runProfile || !value.runLogs.length) return;
+    if (!synced || linking.current || !raw.runProfile || !value.runLogs.length) return;
     linking.current = true;
     linkRuns(raw.runProfile, value.runLogs, value.workouts)
       .then((changed) => { if (changed) refresh(); })
       .catch(() => { /* offline: next time */ })
       .finally(() => { linking.current = false; });
-  }, [loading, raw.runProfile, value.runLogs, value.workouts, refresh]);
+  }, [synced, raw.runProfile, value.runLogs, value.workouts, refresh]);
 
   return <DataCtx.Provider value={value}>{children}</DataCtx.Provider>;
 }

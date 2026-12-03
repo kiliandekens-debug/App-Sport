@@ -143,6 +143,15 @@ with sync_playwright() as p:
             check(sw <= 390, f'{mode} {path} no horizontal overflow ({sw})')
             check(pg.locator('main').count() > 0, f'{mode} {path} renders')
             if path == '/':
+                cached = pg.evaluate("Object.keys(localStorage).some((k) => k.startsWith('ks-data:'))")
+                check(cached, f'{mode} data kept on the device for the next launch')
+                # Next launch without network: the home opens on the kept data, no skeleton.
+                cut = re.compile(r'.*supabase\.co/(rest|functions)/.*'); drop = lambda r, q: r.abort()
+                pg.route(cut, drop)
+                pg.goto(BASE + '/'); pg.wait_for_timeout(600)
+                check(pg.locator('[role=status][aria-label^="Chargement"]').count() == 0 and pg.locator('.week .dot.k-gym, .week .dot.k-run').count() > 0, f'{mode} launch without network opens on the kept data')
+                pg.unroute(cut, drop)
+                pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
                 gaps = pg.evaluate("(() => { const n = document.querySelector('.nav-in').getBoundingClientRect(); const a = [...document.querySelectorAll('.nav-in a')].map((x) => x.getBoundingClientRect()); return [a[0].left - n.left, n.right - a[a.length - 1].right]; })()")
                 check(abs(gaps[0] - gaps[1]) < 2, f'{mode} tab bar centred ({gaps})')
             if path == '/coach':
@@ -219,6 +228,15 @@ with sync_playwright() as p:
         if i == 0:
             check(pg.locator('.session-head .head-rest').count() == 1, 'rest countdown shown in session header')
             pg.screenshot(path=f'{SHOTS}/flow-rest-head.png')
+            # Long session: wide numbers must not push the rest countdown out of the header.
+            pg.evaluate("""() => { const b = document.querySelectorAll('.session-head .session-stats > span:not(.head-rest) b');
+              ['28:35', '12 998', '12/20'].forEach((t, k) => { if (b[k]) b[k].textContent = t; });
+              const r = document.querySelector('.session-head .head-rest b'); if (r) r.textContent = '10:07'; }""")
+            over = pg.evaluate("""() => { const h = document.querySelector('.session-head .session-stats').getBoundingClientRect();
+              const r = document.querySelector('.session-head .head-rest').getBoundingClientRect();
+              return Math.round(r.right - (h.right - 14)); }""")
+            check(over <= 0, f'rest countdown fits in the header with long numbers ({over} px over)')
+            pg.screenshot(path=f'{SHOTS}/flow-rest-head-long.png')
         s = pg.get_by_role('button', name='Passer', exact=True)
         if s.count(): s.click(); pg.wait_for_timeout(200)
     n0 = len(T['workouts'])
