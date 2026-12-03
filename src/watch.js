@@ -192,7 +192,7 @@ export function liveState(s, data) {
     ...base,
     exercise: e.name,
     setLabel: `${warm ? 'Échauffement' : 'Série'} ${rank}/${of}`,
-    next: kg > 0 ? `${fmtKg(kg)} kg × ${reps}` : `${reps} rep${reps > 1 ? 's' : ''}`,
+    next: kg > 0 ? (reps > 0 ? `${fmtKg(kg)} kg × ${reps}` : `${fmtKg(kg)} kg`) : reps > 0 ? `${reps} rep${reps > 1 ? 's' : ''}` : '',
     record,
     ex: s.current,
     name: e.name,
