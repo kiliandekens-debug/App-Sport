@@ -9,7 +9,7 @@ Choix de Kilian : app **gratuite** au lancement (un premium viendra plus tard, a
 - Manifeste de confidentialité (PrivacyInfo.xcprivacy) pour l'iPhone et la montre.
 
 ## À faire par Kilian avant de soumettre
-1. **Appliquer la migration** `supabase/migrations/20261205_report_alert.sql` (notification à chaque signalement) dans l'éditeur SQL de Supabase. Fonction edge `admin` redéployée le 5/12 (onglet Signalements actif).
+1. Migration `20261205_report_alert.sql` **appliquée le 5/12** (notification à chaque signalement) et fonction edge `admin` redéployée (onglet Signalements actif).
 2. Compte de démo **créé le 5/12** : review@kadeon.be (« Alex », mot de passe donné dans la conversation), 30 séances, 16 courses, plan 10 km, amie fictive « Léa » (lea.demo@kadeon.be, sans connexion). À tester une fois dans l'app.
 3. Captures d'écran 1320 × 2868 **faites le 5/12** (6 en clair, 6 en sombre, données fictives).
 4. Remplir App Store Connect avec les textes ci-dessous, puis choisir le build 1.44.0 et soumettre.
