@@ -9,9 +9,9 @@ Choix de Kilian : app **gratuite** au lancement (un premium viendra plus tard, a
 - Manifeste de confidentialité (PrivacyInfo.xcprivacy) pour l'iPhone et la montre.
 
 ## À faire par Kilian avant de soumettre
-1. **Appliquer la migration** `supabase/migrations/20261205_report_alert.sql` (notification à chaque signalement) et **redéployer la fonction edge `admin`** (onglet Signalements). Le contrôle automatique a bloqué ces deux changements en production.
-2. **Créer un compte de démo** pour l'équipe de validation d'Apple (par exemple review@kadeon.be), avec quelques séances, une course et un ami, pour qu'elle voie l'app remplie.
-3. **Captures d'écran** iPhone 6,9 pouces (1320 × 2868), de 3 à 10 : accueil, séance en cours, Progrès, plan de course, fiche d'une course, montre.
+1. **Appliquer la migration** `supabase/migrations/20261205_report_alert.sql` (notification à chaque signalement) dans l'éditeur SQL de Supabase. Fonction edge `admin` redéployée le 5/12 (onglet Signalements actif).
+2. Compte de démo **créé le 5/12** : review@kadeon.be (« Alex », mot de passe donné dans la conversation), 30 séances, 16 courses, plan 10 km, amie fictive « Léa » (lea.demo@kadeon.be, sans connexion). À tester une fois dans l'app.
+3. Captures d'écran 1320 × 2868 **faites le 5/12** (6 en clair, 6 en sombre, données fictives).
 4. Remplir App Store Connect avec les textes ci-dessous, puis choisir le build 1.44.0 et soumettre.
 
 ## Fiche
@@ -54,7 +54,7 @@ TES DONNÉES
 Kadence ne remplace pas l'avis d'un médecin. Demande conseil avant de commencer un entraînement.
 
 ### Notes pour la validation (App Review)
-Compte de démo : [e-mail] / [mot de passe]. Le compte contient des séances, des courses et un ami pour voir toutes les fonctions.
+Compte de démo : review@kadeon.be / [mot de passe]. Le compte contient des séances, des courses, un plan 10 km et une amie pour voir toutes les fonctions.
 Le code d'invitation à l'inscription est facultatif. Apple Santé sert à importer les courses et à lire la forme (VO2 max, FC au repos, sommeil). L'Apple Watch n'est pas obligatoire.
 Contenu des utilisateurs (onglet Amis) : visible uniquement entre amis acceptés. Conditions à accepter avant l'accès, signalement et blocage sur chaque publication et commentaire, signalements traités sous 24 h depuis notre back-office.
 
