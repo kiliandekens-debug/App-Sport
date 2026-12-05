@@ -60,7 +60,19 @@ async function overview() {
     select f.id, f.message, f.page, f.app_version, f.platform, f.status, f.created_at, u.email
     from public.feedback f left join auth.users u on u.id = f.user_id
     order by f.created_at desc limit 200`;
-  return { users, health, beta: { given, total: 50, codes }, feedback, at: new Date().toISOString() };
+  // Signalements du fil des amis (règle 1.2 de l'App Store) : seul le contenu signalé est montré.
+  const reports = await sql`
+    select r.id, r.created_at, r.handled_at, r.reason, r.post_id, r.comment_id,
+      ru.email as reporter_email, tu.email as reported_email, sp.name as reported_name,
+      p.title as post_title, p.note as post_note, c.body as comment_body
+    from public.reports r
+    left join auth.users ru on ru.id = r.reporter
+    left join auth.users tu on tu.id = r.reported_user
+    left join public.social_profiles sp on sp.user_id = r.reported_user
+    left join public.posts p on p.id = r.post_id
+    left join public.comments c on c.id = r.comment_id
+    order by r.created_at desc limit 200`;
+  return { users, health, beta: { given, total: 50, codes }, feedback, reports, at: new Date().toISOString() };
 }
 
 Deno.serve(async (req: Request) => {
@@ -108,6 +120,19 @@ Deno.serve(async (req: Request) => {
         const status = String(body.status);
         if (!["new", "read", "done"].includes(status)) return json({ error: "Statut inconnu." }, 400);
         await sql`update public.feedback set status = ${status} where id = ${String(body.id)}`;
+        return json({ ok: true });
+      }
+      case "report_handled":
+        await sql`update public.reports set handled_at = now() where id = ${String(body.id)}`;
+        return json({ ok: true });
+      // Retire le contenu signalé (commentaire, ou publication avec ses bravos et commentaires),
+      // puis marque le signalement comme traité. La séance reste dans l'historique de son auteur.
+      case "report_remove": {
+        const [r] = await sql`select post_id, comment_id from public.reports where id = ${String(body.id)}`;
+        if (!r) return json({ error: "Signalement introuvable." }, 404);
+        if (r.comment_id) await sql`delete from public.comments where id = ${r.comment_id}`;
+        else if (r.post_id) await sql`delete from public.posts where id = ${r.post_id}`;
+        await sql`update public.reports set handled_at = now() where id = ${String(body.id)}`;
         return json({ ok: true });
       }
       case "set_role": {

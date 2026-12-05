@@ -75,7 +75,7 @@ function Login() {
   );
 }
 
-const TABS = [['sante', 'Santé'], ['users', 'Utilisateurs'], ['beta', 'Bêta'], ['avis', 'Avis']];
+const TABS = [['sante', 'Santé'], ['users', 'Utilisateurs'], ['beta', 'Bêta'], ['avis', 'Avis'], ['signal', 'Signalements']];
 
 function Dashboard({ email }) {
   const [tab, setTab] = useState(() => (location.hash.slice(1) && TABS.some((t) => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'sante'));
@@ -93,6 +93,7 @@ function Dashboard({ email }) {
     try { const r = await call(action, extra); await load(); done?.(r); } catch (e) { alert(e.message); }
   };
   const newFeedback = data?.feedback.filter((f) => f.status === 'new').length || 0;
+  const openReports = (data?.reports || []).filter((r) => !r.handled_at).length;
 
   return (
     <div className="adm">
@@ -109,7 +110,7 @@ function Dashboard({ email }) {
       <div className="seg" role="tablist" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
         {TABS.map(([k, l]) => (
           <button key={k} role="tab" className={tab === k ? 'on' : ''} aria-selected={tab === k} onClick={() => setTab(k)}>
-            {l}{k === 'avis' && newFeedback ? ` (${newFeedback})` : ''}
+            {l}{k === 'avis' && newFeedback ? ` (${newFeedback})` : ''}{k === 'signal' && openReports ? ` (${openReports})` : ''}
           </button>
         ))}
       </div>
@@ -119,6 +120,7 @@ function Dashboard({ email }) {
       {data && tab === 'users' && <Users data={data} act={act} />}
       {data && tab === 'beta' && <Beta data={data} act={act} />}
       {data && tab === 'avis' && <Feedback data={data} act={act} />}
+      {data && tab === 'signal' && <Reports data={data} act={act} />}
       {data && <p className="xs muted" style={{ margin: 0 }}>Données du {fmtTime(data.at)}. Seule l'activité est visible ici (dates et nombres), jamais le contenu des séances.</p>}
     </div>
   );
@@ -301,6 +303,48 @@ function Feedback({ data, act }) {
             </div>
           </div>
         ))}
+      </div>
+    </>
+  );
+}
+
+// Signalements du fil des amis : l'App Store demande de les traiter sous 24 h.
+function Reports({ data, act }) {
+  const [show, setShow] = useState('open');
+  const all = data.reports || [];
+  const list = all.filter((r) => (show === 'open' ? !r.handled_at : true));
+  const remove = (r) => {
+    const what = r.comment_id ? 'ce commentaire' : 'cette publication (avec ses bravos et commentaires)';
+    if (confirm(`Retirer ${what} du fil ? La séance reste dans l'historique de son auteur.`)) act('report_remove', { id: r.id });
+  };
+  return (
+    <>
+      <div className="seg" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+        <button className={show === 'open' ? 'on' : ''} onClick={() => setShow('open')}>À traiter</button>
+        <button className={show === 'all' ? 'on' : ''} onClick={() => setShow('all')}>Tous</button>
+      </div>
+      <div className="adm-list">
+        {list.length === 0 && <span className="small muted">Aucun signalement {show === 'open' ? 'à traiter' : 'pour l\'instant'}.</span>}
+        {list.map((r) => {
+          const gone = r.comment_id ? r.comment_body == null : r.post_title == null;
+          return (
+            <div key={r.id} className="adm-row">
+              <div className="top">
+                <span className="email">{r.comment_id ? 'Commentaire' : 'Publication'} de {r.reported_name || r.reported_email || 'compte supprimé'}</span>
+                <span className={`adm-tag ${r.handled_at ? 'on' : 'brand'}`}>{r.handled_at ? 'Traité' : 'À traiter'}</span>
+              </div>
+              <span className="xs muted">{fmtTime(r.created_at)} · signalé par {r.reporter_email || 'compte supprimé'}{r.handled_at ? ` · traité le ${fmtTime(r.handled_at)}` : ''}</span>
+              <div className="adm-msg small">{gone ? 'Contenu déjà retiré.' : r.comment_id ? r.comment_body : [r.post_title, r.post_note].filter(Boolean).join(' · ')}</div>
+              {r.reason && <span className="xs muted">Motif : {r.reason}</span>}
+              {!r.handled_at && (
+                <div className="adm-actions">
+                  {!gone && <button className="btn" onClick={() => remove(r)}>Retirer le contenu</button>}
+                  <button className="btn" onClick={() => act('report_handled', { id: r.id })}>Rien à retirer</button>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </>
   );
