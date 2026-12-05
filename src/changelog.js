@@ -6,6 +6,14 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.0', date: '2026-12-05', title: 'Prêt pour l\'App Store',
+    items: [
+      'Conditions d\'utilisation : à lire dans Profil › Réglages, et à accepter une fois avant d\'entrer dans le fil des amis. Tolérance zéro pour les insultes et les contenus choquants ; chaque signalement est examiné sous 24 h.',
+      'Le code bêta devient un « code d\'invitation », toujours facultatif. Les inscriptions sont ouvertes à tous.',
+      'App iPhone : manifeste de confidentialité ajouté (aucun pistage, données utilisées seulement pour faire fonctionner l\'app).',
+    ],
+  },
+  {
     version: '1.43.2', date: '2026-12-03', title: 'Ouverture instantanée',
     items: [
       'L\'app s\'ouvre tout de suite sur tes dernières données au lieu d\'afficher des blocs gris pendant le chargement. Les nouveautés arrivent juste après, en arrière-plan. Ça marche aussi sans réseau.',
