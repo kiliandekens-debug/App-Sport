@@ -75,6 +75,29 @@ export async function ensureHealthConsent(ui) {
   return true;
 }
 
+// Conditions d'utilisation (règle 1.2 de l'App Store) : acceptées avant d'utiliser le fil des
+// amis (publier, commenter). Gardé dans le compte, avec la date.
+export const TERMS_URL = 'https://sport.kadeon.be/conditions.html';
+export const hasTerms = (user) => Boolean(user?.user_metadata?.terms_at);
+export async function acceptTerms() {
+  const { error } = await supabase.auth.updateUser({ data: { terms_at: new Date().toISOString() } });
+  if (error) throw error;
+}
+export async function ensureTerms(ui) {
+  const { data } = await supabase.auth.getUser();
+  if (hasTerms(data?.user)) return true;
+  const ok = await ui.confirm({
+    title: 'Le fil des amis',
+    message: 'Pas d\'insultes, de harcèlement ni de contenu choquant : tolérance zéro. Chaque publication et commentaire peut être signalé, '
+      + 'et chaque signalement est examiné sous 24 h. Les conditions complètes sont dans Profil › Réglages › Conditions d\'utilisation.',
+    ok: 'J\'accepte',
+    cancel: 'Pas maintenant',
+  });
+  if (!ok) return false;
+  try { await acceptTerms(); } catch (e) { ui.notify(e.message || String(e)); return false; }
+  return true;
+}
+
 export async function withdrawHealthConsent() {
   const { error } = await supabase.auth.updateUser({ data: { health_consent_at: null, health_consent_v: null } });
   if (error) throw error;

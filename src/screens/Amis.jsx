@@ -7,6 +7,8 @@ import { Icon, GlassHeader } from '../components.jsx';
 import { Avatar, PostCard, PostBody, ago } from '../social.jsx';
 import { ensureProfile, updateProfile, loadFriends, loadFeed, loadComments, addComment, deleteComment, setBravo, unpublish, requestFriend, respondFriend, removeFriend, blockUser, report, ranking, INVITE_BASE } from '../social.js';
 import { saveRoutine } from '../data.jsx';
+import { supabase } from '../supabase.js';
+import { hasTerms, acceptTerms, TERMS_URL } from '../beta.js';
 
 const n1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 const METRICS = [['sessions', 'Séances', (v) => String(v)], ['km', 'Km', n1], ['dplus', 'D+', (v) => `${Math.round(v)}`], ['tonnes', 'Tonnes', n1]];
@@ -207,8 +209,27 @@ export default function Amis() {
   const manage = pathname === '/amis/gerer';
   const [st, reload, setSt] = useSocial();
   const [open, setOpen] = useState(null);
+  // Conditions d'utilisation acceptées une fois, avant d'entrer dans le fil (règle 1.2 de l'App Store).
+  const [terms, setTerms] = useState(null);
+  useEffect(() => { supabase.auth.getUser().then(({ data }) => setTerms(hasTerms(data?.user))).catch(() => setTerms(true)); }, []);
+  const accept = async () => { try { await acceptTerms(); setTerms(true); } catch (e) { ui.notify(e.message || String(e)); } };
 
-  if (st.loading) return <main className="screen"><GlassHeader title="Amis" /><div className="pad"><span className="muted">Chargement…</span></div></main>;
+  if (terms === false) {
+    return (
+      <main className="screen"><GlassHeader title="Amis" />
+        <div className="pad stack" style={{ gap: 12, paddingTop: 10 }}>
+          <section className="card stack" style={{ gap: 10 }}>
+            <span className="display" style={{ fontSize: 22 }}>Avant d'entrer dans le fil</span>
+            <span className="small" style={{ lineHeight: 1.45 }}>Le fil des amis sert à partager tes séances avec les personnes que tu acceptes. Tolérance zéro pour les insultes, le harcèlement et les contenus choquants.</span>
+            <span className="small muted" style={{ lineHeight: 1.45 }}>Sur chaque publication et chaque commentaire, tu peux signaler le contenu et bloquer son auteur. Chaque signalement est examiné sous 24 h ; le contenu abusif est retiré et son auteur peut être exclu.</span>
+            <a href={TERMS_URL} target="_blank" rel="noreferrer" className="small">Lire les conditions d'utilisation</a>
+            <button className="btn primary" onClick={accept}>J'accepte les conditions</button>
+          </section>
+        </div>
+      </main>
+    );
+  }
+  if (st.loading || terms === null) return <main className="screen"><GlassHeader title="Amis" /><div className="pad"><span className="muted">Chargement…</span></div></main>;
   if (st.error || !st.profile) {
     return <main className="screen"><GlassHeader title="Amis" /><div className="pad stack" style={{ gap: 10 }}><span className="muted">Le fil des amis n'est pas disponible pour l'instant.</span><button className="btn" onClick={reload}>Réessayer</button></div></main>;
   }

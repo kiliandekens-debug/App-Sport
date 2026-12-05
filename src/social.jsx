@@ -6,6 +6,7 @@ import { Icon } from './components.jsx';
 import { fmtKg } from './lib/stats.js';
 import { mmss, hms } from './lib/running.js';
 import { publish, gymPost, runPost, ensureProfile } from './social.js';
+import { ensureTerms } from './beta.js';
 
 const COLORS = ['#7CCFF2', '#3DD68C', '#FFC933', '#B79CFF', '#FF8FB1', '#00A3FF'];
 const INK = { '#7CCFF2': '#0B2230', '#3DD68C': '#07160E', '#FFC933': '#2A1E00', '#B79CFF': '#1B1036', '#FF8FB1': '#3A0B1C', '#00A3FF': '#00121F' };
@@ -122,6 +123,7 @@ export function ShareSheet({ source, data, onClose, onDone }) {
   const post = source.kind === 'gym' ? gymPost(source.w, data, { loads }) : runPost(source.l, data, { hr });
   const preview = { ...post, id: 'preview', user_id: 'me', name: name || 'Toi', mine: true, note: note.trim() || null, bravos: 0, comments: 0, bravoed: false };
   const go = async () => {
+    if (!(await ensureTerms(ui))) return;
     setBusy(true);
     try { await publish({ ...post, note: note.trim() || null }); onDone?.(); onClose(); ui.notify('Publié pour tes amis'); } catch (e) { ui.notify(e.message || String(e)); } finally { setBusy(false); }
   };
