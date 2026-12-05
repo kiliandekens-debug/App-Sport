@@ -127,12 +127,12 @@ function Main({ user }) {
     }
   };
   const enterCode = async () => {
-    const code = await ui.prompt({ title: 'Code bêta', message: 'Le code reçu de Kilian, par exemple KAD-ABCD-EFGH.', ok: 'Valider' });
+    const code = await ui.prompt({ title: 'Code d\'invitation', message: 'Le code reçu, par exemple KAD-ABCD-EFGH.', ok: 'Valider' });
     if (!code) return;
     try {
       const r = await redeemCode(code);
       await data.refresh();
-      ui.notify(`Bienvenue dans la bêta : place n° ${r.seat}`);
+      ui.notify(`Code validé : accès offert n° ${r.seat}`);
     } catch (e) { ui.notify(e.message || String(e)); }
   };
   const withdrawHealth = async () => {
@@ -205,11 +205,11 @@ function Main({ user }) {
           {s.sessions > 0 && <SettingRow icon="download" chevron onClick={download}>Exporter mes séances (.csv)</SettingRow>}
         </Group>
 
-        <Group title="Bêta et assistance" id="r-beta" foot={beta && betaActive(beta) ? <span className="gfoot">Tout Kadence est gratuit pour toi pendant la bêta. Merci pour tes retours.</span> : null}>
+        <Group title="Assistance" id="r-beta" foot={beta && betaActive(beta) ? <span className="gfoot">Merci de faire partie des premiers utilisateurs. Tes retours comptent.</span> : null}>
           {beta ? (
-            <SettingRow icon="spark" right={<span className="val">{betaActive(beta) ? `jusqu'au ${fmtDay(new Date(beta.ends_at))} ${new Date(beta.ends_at).getFullYear()}` : 'terminée'}</span>}>Bêta-testeur n° {beta.seat}</SettingRow>
+            <SettingRow icon="spark" right={<span className="val">{betaActive(beta) ? `jusqu'au ${fmtDay(new Date(beta.ends_at))} ${new Date(beta.ends_at).getFullYear()}` : 'terminée'}</span>}>Accès offert n° {beta.seat}</SettingRow>
           ) : (
-            <SettingRow icon="spark" chevron onClick={enterCode}>J'ai un code bêta</SettingRow>
+            <SettingRow icon="spark" chevron onClick={enterCode}>J'ai un code d'invitation</SettingRow>
           )}
           <SettingRow icon="send" chevron onClick={() => setFeedback(true)}>Donner mon avis</SettingRow>
           <SettingRow icon="info" onClick={() => setNews(true)} right={<span className="val">{VERSION}</span>}>Nouveautés</SettingRow>
@@ -218,6 +218,7 @@ function Main({ user }) {
         <Group title="Compte et confidentialité" id="r-account">
           <SettingRow icon="user" to="/reglages/compte" right={<span className="val ellipsis" style={{ maxWidth: 150 }}>{user?.email}</span>}>Mon compte</SettingRow>
           <SettingRow icon="shield" chevron onClick={() => window.open('https://sport.kadeon.be/confidentialite.html', '_blank')}>Confidentialité</SettingRow>
+          <SettingRow icon="info" chevron onClick={() => window.open('https://sport.kadeon.be/conditions.html', '_blank')}>Conditions d'utilisation</SettingRow>
           {healthOk && <SettingRow icon="heart" onClick={withdrawHealth} danger>Retirer mon accord pour les données de santé</SettingRow>}
           {data.superadmin && <SettingRow icon="gear" chevron onClick={() => window.open('https://admin.kadeon.be', '_blank')}>Back-office</SettingRow>}
           <SettingRow icon="logout" tone="danger" onClick={signOut} danger>Se déconnecter</SettingRow>

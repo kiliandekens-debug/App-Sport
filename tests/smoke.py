@@ -474,11 +474,12 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{SHOTS}/flow-compte.png', full_page=True)
     # 1.15.0: beta code, feedback, /admin gone from the app.
     pg.goto(BASE + '/reglages'); pg.wait_for_timeout(1200)
-    check(pg.get_by_role('button', name="J'ai un code bêta").count() == 1, 'profile offers the beta code')
-    pg.get_by_role('button', name="J'ai un code bêta").click(); pg.wait_for_timeout(300)
+    check(pg.get_by_role('button', name="J'ai un code d'invitation").count() == 1, 'profile offers the invitation code')
+    check(pg.get_by_role('button', name="Conditions d'utilisation").count() == 1, 'terms of use linked from settings')
+    pg.get_by_role('button', name="J'ai un code d'invitation").click(); pg.wait_for_timeout(300)
     pg.locator('.sheet input').fill('kad-test-0001'); pg.locator('.sheet').get_by_role('button', name='Valider').click(); pg.wait_for_timeout(1500)
     check('redeem_invite' in rpcs, 'beta code sent to the server')
-    check(pg.get_by_text('Bêta-testeur n° 7').count() == 1, 'beta badge shown after the code')
+    check(pg.get_by_text('Accès offert n° 7', exact=True).count() == 1, 'access badge shown after the code')
     pg.get_by_role('button', name='Donner mon avis').click(); pg.wait_for_timeout(300)
     pg.locator('.sheet textarea').fill('Test : tout marche.'); pg.locator('.sheet').get_by_role('button', name='Envoyer').click(); pg.wait_for_timeout(800)
     check(any(t == 'feedback' and m == 'POST' for m, t in writes) and T['feedback'][-1]['message'] == 'Test : tout marche.', 'feedback saved')
@@ -535,6 +536,12 @@ with sync_playwright() as p:
 
     # 1.19.0: friends' feed: bravo, comment, accept a request, share a session.
     pg.goto(BASE + '/amis'); pg.wait_for_timeout(1500)
+    # App Store 1.2: terms of use accepted once before entering the feed.
+    if not sess['user']['user_metadata'].get('terms_at'):
+        check(pg.get_by_role('button', name="J'accepte les conditions").count() == 1, 'feed asks to accept the terms first')
+        pg.screenshot(path=f'{SHOTS}/flow-amis-conditions.png', full_page=True)
+        pg.get_by_role('button', name="J'accepte les conditions").click(); pg.wait_for_timeout(1200)
+        check(bool(sess['user']['user_metadata'].get('terms_at')), 'terms acceptance saved on the account')
     body = pg.locator('main').inner_text()
     check('Fractionné 4 × 6 min' in body and 'Allure tenue' in body, "feed shows a friend's run")
     check(pg.locator('nav a[href="/amis"]').count() == 1 and pg.locator('nav a[href="/exercices"]').count() == 0, 'Amis tab replaces Exercices in the tab bar')
@@ -629,7 +636,9 @@ with sync_playwright() as p:
     lo.route(re.compile(r'.*supabase\.co/.*'), handle)
     lo.goto(BASE + '/'); lo.wait_for_timeout(1000)
     lo.get_by_role('button', name='Pas encore de compte ? Créer un compte').click(); lo.wait_for_timeout(200)
-    check(lo.get_by_label('Code bêta (facultatif)').count() == 1 or lo.get_by_text('Code bêta (facultatif)').count() == 1, 'sign-up form with beta code')
+    check(lo.get_by_text("Code d'invitation (facultatif)").count() == 1, 'sign-up form with invitation code')
+    check(lo.locator('a[href$="/conditions.html"]').count() == 1, 'sign-up links the terms of use')
+    check('bêta' not in lo.locator('body').inner_text().lower(), 'no "bêta" wording on the sign-up screen')
     lo.screenshot(path=f'{SHOTS}/flow-signup.png')
     b.close()
 

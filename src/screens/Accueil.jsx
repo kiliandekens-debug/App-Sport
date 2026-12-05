@@ -166,9 +166,9 @@ export default function Accueil({ user }) {
           <div className={`notice${data.betaNotice.error ? ' danger' : ''}`}>
             <Icon name="spark" size={18} />
             <div className="grow stack" style={{ gap: 4 }}>
-              <span className="notice-t">{data.betaNotice.error ? 'Code bêta non utilisé' : `Bienvenue dans la bêta, place n° ${data.betaNotice.seat}`}</span>
+              <span className="notice-t">{data.betaNotice.error ? 'Code d\'invitation non utilisé' : `Bienvenue, accès offert n° ${data.betaNotice.seat}`}</span>
               <span className="small muted" style={{ lineHeight: 1.45 }}>{data.betaNotice.error
-                ? `${data.betaNotice.error} Tu peux réessayer dans Profil › Réglages › J'ai un code bêta.`
+                ? `${data.betaNotice.error} Tu peux réessayer dans Profil › Réglages › J'ai un code d'invitation.`
                 : `Tout Kadence est à toi gratuitement jusqu'au ${fmtDay(new Date(data.betaNotice.ends_at))} ${new Date(data.betaNotice.ends_at).getFullYear()}. Un bug, une idée ? Profil › Réglages › Donner mon avis.`}</span>
               <div className="row"><button className="btn" onClick={data.closeBetaNotice}>OK</button></div>
             </div>

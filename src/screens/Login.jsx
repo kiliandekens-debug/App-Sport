@@ -75,7 +75,7 @@ export default function Login() {
         {state === 'confirm' ? (
           <div className="glass stack" style={{ gap: 8, padding: 18, alignItems: 'stretch' }}>
             <strong>Vérifie ta boîte mail.</strong>
-            <span className="muted small" style={{ lineHeight: 1.45 }}>Ouvre le lien reçu pour confirmer ton adresse, puis connecte-toi avec ton mot de passe.{code.trim() ? ' Ton code bêta sera utilisé à la première ouverture.' : ''}</span>
+            <span className="muted small" style={{ lineHeight: 1.45 }}>Ouvre le lien reçu pour confirmer ton adresse, puis connecte-toi avec ton mot de passe.{code.trim() ? ' Ton code sera utilisé à la première ouverture.' : ''}</span>
             <button className="btn" onClick={() => { setState('idle'); setMode('password'); }}>Retour</button>
           </div>
         ) : state === 'sent' || state === 'reset-sent' ? (
@@ -89,9 +89,9 @@ export default function Login() {
             {mode === 'signup' && <strong style={{ fontSize: 18 }}>Créer un compte</strong>}
             {mode === 'signup' && (
               <label className="stack" style={{ gap: 6 }}>
-                <h2 className="glabel">Code bêta (facultatif)</h2>
+                <h2 className="glabel">Code d'invitation (facultatif)</h2>
                 <input className="input" autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="KAD-ABCD-EFGH" value={code} onChange={(e) => setCode(e.target.value)} />
-                <span className="xs muted" style={{ lineHeight: 1.4 }}>Avec un code, tout Kadence est gratuit pendant un an (50 places).</span>
+                <span className="xs muted" style={{ lineHeight: 1.4 }}>Tu as reçu un code ? Il te donne un accès offert pendant un an.</span>
               </label>
             )}
             {appleAvailable() && <>
@@ -122,7 +122,7 @@ export default function Login() {
             <button type="button" className="btn" style={{ background: 'transparent' }} onClick={() => { setMode(mode === 'signup' ? 'password' : 'signup'); setError(''); }}>
               {mode === 'signup' ? "J'ai déjà un compte" : 'Pas encore de compte ? Créer un compte'}
             </button>
-            {mode === 'signup' && <span className="xs muted" style={{ lineHeight: 1.4 }}>En créant un compte, tu acceptes la <a href="https://sport.kadeon.be/confidentialite.html" target="_blank" rel="noreferrer">politique de confidentialité</a>.</span>}
+            {mode === 'signup' && <span className="xs muted" style={{ lineHeight: 1.4 }}>En créant un compte, tu acceptes les <a href="https://sport.kadeon.be/conditions.html" target="_blank" rel="noreferrer">conditions d'utilisation</a> et la <a href="https://sport.kadeon.be/confidentialite.html" target="_blank" rel="noreferrer">politique de confidentialité</a>.</span>}
             {error && <span className="small" role="alert" style={{ color: 'var(--danger)' }}>{error}</span>}
           </form>
         )}
