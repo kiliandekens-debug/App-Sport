@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.1', date: '2026-12-06', title: 'Petit correctif',
+    items: [
+      'Notification de signalement : « Une publication a été signalée » (accord corrigé).',
+    ],
+  },
+  {
     version: '1.44.0', date: '2026-12-05', title: 'Prêt pour l\'App Store',
     items: [
       'Conditions d\'utilisation : à lire dans Profil › Réglages, et à accepter une fois avant d\'entrer dans le fil des amis. Tolérance zéro pour les insultes et les contenus choquants ; chaque signalement est examiné sous 24 h.',
