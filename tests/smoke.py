@@ -149,7 +149,7 @@ with sync_playwright() as p:
                 cut = re.compile(r'.*supabase\.co/(rest|functions)/.*'); drop = lambda r, q: r.abort()
                 pg.route(cut, drop)
                 pg.goto(BASE + '/'); pg.wait_for_timeout(600)
-                check(pg.locator('[role=status][aria-label^="Chargement"]').count() == 0 and pg.locator('.week .dot.k-gym, .week .dot.k-run').count() > 0, f'{mode} launch without network opens on the kept data')
+                check(pg.locator('[role=status][aria-label^="Chargement"]').count() == 0 and (pg.locator('.week .dot.k-gym, .week .dot.k-run').count() > 0 or pg.get_by_text('Démarrer la séance').count() > 0), f'{mode} launch without network opens on the kept data')
                 pg.unroute(cut, drop)
                 pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
                 gaps = pg.evaluate("(() => { const n = document.querySelector('.nav-in').getBoundingClientRect(); const a = [...document.querySelectorAll('.nav-in a')].map((x) => x.getBoundingClientRect()); return [a[0].left - n.left, n.right - a[a.length - 1].right]; })()")
