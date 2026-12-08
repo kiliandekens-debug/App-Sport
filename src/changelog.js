@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.2', date: '2026-12-08', title: 'Réseau capricieux',
+    items: [
+      'Ton plan de course et ton programme de muscu ne disparaissent plus de l\'écran quand une partie du chargement échoue.',
+      'Amis sans réseau : l\'app ne te redemande plus d\'accepter les conditions, elle propose de réessayer.',
+    ],
+  },
+  {
     version: '1.44.1', date: '2026-12-06', title: 'Petit correctif',
     items: [
       'Notification de signalement : « Une publication a été signalée » (accord corrigé).',

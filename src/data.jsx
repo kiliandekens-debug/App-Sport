@@ -53,9 +53,12 @@ export function DataProvider({ userId, children }) {
         supabase.from('run_profile').select('*').maybeSingle(),
         supabase.rpc('is_superadmin'),
         loadAccess().catch(() => ({ beta: null, premium: false })),
-        supabase.auth.getUser().catch(() => ({ data: null })),
+        // Account server unreachable: the copy of the account kept on the device (it holds the programme).
+        supabase.auth.getUser().catch(() => ({ data: null })).then(async (r) => (r?.data?.user ? r : { data: { user: (await supabase.auth.getSession()).data?.session?.user } })).catch(() => null),
         fetchAll('shoes', '*', 'created_at').catch(() => []),
       ]);
+      // A failed read is not « no plan »: keep what is shown (and the copy on the device) as it was.
+      if (runProfileRes.error) throw runProfileRes.error;
       const byId = new Map(workouts.map((w) => [w.id, { ...w, sets: [] }]));
       for (const s of sets) byId.get(s.workout_id)?.sets.push({ ...s, weight_kg: s.weight_kg == null ? null : Number(s.weight_kg) });
       for (const w of byId.values()) w.sets.sort((a, b) => a.position - b.position || a.set_index - b.set_index);
