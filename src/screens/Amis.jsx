@@ -211,9 +211,14 @@ export default function Amis() {
   const [open, setOpen] = useState(null);
   // Conditions d'utilisation acceptées une fois, avant d'entrer dans le fil (règle 1.2 de l'App Store).
   const [terms, setTerms] = useState(null);
-  useEffect(() => { supabase.auth.getUser().then(({ data }) => setTerms(hasTerms(data?.user))).catch(() => setTerms(true)); }, []);
+  const checkTerms = () => supabase.auth.getUser().then(({ data }) => setTerms(hasTerms(data?.user))).catch(() => setTerms(true));
+  useEffect(() => { checkTerms(); }, []);
   const accept = async () => { try { await acceptTerms(); setTerms(true); } catch (e) { ui.notify(e.message || String(e)); } };
 
+  if (st.loading || terms === null) return <main className="screen"><GlassHeader title="Amis" /><div className="pad"><span className="muted">Chargement…</span></div></main>;
+  if (st.error || !st.profile) {
+    return <main className="screen"><GlassHeader title="Amis" /><div className="pad stack" style={{ gap: 10 }}><span className="muted">Le fil des amis n'est pas disponible pour l'instant.</span><button className="btn" onClick={() => checkTerms().then(reload)}>Réessayer</button></div></main>;
+  }
   if (terms === false) {
     return (
       <main className="screen"><GlassHeader title="Amis" />
@@ -228,10 +233,6 @@ export default function Amis() {
         </div>
       </main>
     );
-  }
-  if (st.loading || terms === null) return <main className="screen"><GlassHeader title="Amis" /><div className="pad"><span className="muted">Chargement…</span></div></main>;
-  if (st.error || !st.profile) {
-    return <main className="screen"><GlassHeader title="Amis" /><div className="pad stack" style={{ gap: 10 }}><span className="muted">Le fil des amis n'est pas disponible pour l'instant.</span><button className="btn" onClick={reload}>Réessayer</button></div></main>;
   }
   const { posts, friends } = st;
   const patch = (id, f) => setSt((s) => ({ ...s, posts: s.posts.map((p) => (p.id === id ? f(p) : p)) }));
