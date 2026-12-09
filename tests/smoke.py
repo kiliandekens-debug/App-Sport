@@ -304,6 +304,33 @@ with sync_playwright() as p:
     d = pg.locator('.sheet').get_by_role('button', name='Abandonner')
     if d.count(): d.click(); pg.wait_for_timeout(500)
 
+    # 1.44.3: during a lighter week, an exercise swapped in the session keeps the remaining sets.
+    pg.evaluate("localStorage.setItem('app-sport-deload', JSON.stringify({ until: Date.now() + 86400000, last: Date.now() }))")
+    pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
+    pg.get_by_role('button', name='Démarrer Pecs bibliothèque').click(); pg.wait_for_timeout(800)
+    card = pg.locator('section.ex-card').first
+    card.get_by_role('button', name=re.compile('Ajouter une série à')).click(); pg.wait_for_timeout(200)
+    n_rows = card.locator('.set-row').count()
+    pg.get_by_role('button', name='Options de Développé Couché (Haltère)').click(); pg.wait_for_timeout(200)
+    pg.get_by_role('button', name="Changer d'exercice").click(); pg.wait_for_timeout(200)
+    pg.locator('.ex-menu button', has_text='Chest Press (Machine)').first.click(); pg.wait_for_timeout(400)
+    n_after = pg.locator('section.ex-card').first.locator('.set-row').count()
+    check(n_after == n_rows, f'lighter week: swap keeps the remaining sets ({n_rows} → {n_after})')
+    pg.locator('.session-head').get_by_role('button', name='Terminer').click(); pg.wait_for_timeout(300)
+    d = pg.locator('.sheet').get_by_role('button', name='Abandonner')
+    if d.count(): d.click(); pg.wait_for_timeout(500)
+    pg.evaluate("localStorage.removeItem('app-sport-deload')")
+
+    # 1.44.3: a failed read of the shoes keeps the pairs known on the device.
+    T['shoes'] = [{'id': 'sh0', 'name': 'Paire test', 'start_km': 0, 'max_km': 700, 'is_default': True, 'retired_at': None, 'created_at': now.isoformat()}]
+    kept = "Object.keys(localStorage).filter((k) => k.startsWith('ks-data:')).map((k) => JSON.parse(localStorage.getItem(k)).shoes.length)[0]"
+    pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
+    cut = re.compile(r'.*supabase\.co/rest/v1/shoes.*'); fail = lambda r, q: r.fulfill(status=500, body='{"message":"down"}', headers={'content-type': 'application/json'})
+    n_known = pg.evaluate(kept)
+    pg.route(cut, fail); pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
+    check(n_known == 1 and pg.evaluate(kept) == 1, 'shoes kept when their read fails')
+    pg.unroute(cut, fail); T['shoes'] = []
+
     # Running plan creation from history.
     # 1.16.0: four simple questions, the coach places the week around the long-run day.
     pg.goto(BASE + '/course'); pg.wait_for_timeout(1200)

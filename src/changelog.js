@@ -6,6 +6,14 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.3', date: '2026-12-09', title: 'Petits correctifs',
+    items: [
+      'Semaine allégée : changer d\'exercice pendant la séance garde toutes les séries qui restaient.',
+      'Amis : au poids du corps, la publication montre ta meilleure série, plus la première.',
+      'Tes chaussures ne disparaissent plus de l\'écran quand leur chargement échoue.',
+    ],
+  },
+  {
     version: '1.44.2', date: '2026-12-08', title: 'Réseau capricieux',
     items: [
       'Ton plan de course et ton programme de muscu ne disparaissent plus de l\'écran quand une partie du chargement échoue.',

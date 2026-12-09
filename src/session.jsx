@@ -169,7 +169,8 @@ export function resolveName(data, name) {
   return name;
 }
 
-function buildExercise(data, routineEx) {
+// keepSets: the sets given are the final ones (swap during a session), a lighter week only lowers the load.
+function buildExercise(data, routineEx, { keepSets = false } = {}) {
   const name = resolveName(data, routineEx.name);
   const prev = lastSetsOf(data, name).filter((s) => s.weight_kg != null).map((s) => ({ kg: s.weight_kg, reps: s.reps, type: s.set_type }));
   const prevWork = prev.filter((p) => p.type !== 'warmup');
@@ -190,7 +191,7 @@ function buildExercise(data, routineEx) {
   const deload = deloadActive();
   if (deload) {
     const work = sets.filter((x) => x.type !== 'warmup').length;
-    let keep = Math.max(Math.min(2, work), Math.ceil(work * 0.6));
+    let keep = keepSets ? work : Math.max(Math.min(2, work), Math.ceil(work * 0.6));
     shaped = sets.filter((x) => x.type === 'warmup' || keep-- > 0).map((x) => (x.type === 'warmup' ? x : { ...x, kg: lighter(x.kg) }));
   }
   return {
@@ -441,7 +442,7 @@ export function SessionProvider({ children }) {
       if (!e || e.name !== name || !withName || withName === name) return c;
       const open = e.sets.filter((x) => !x.done);
       if (!open.length) return c;
-      const fresh = buildExercise(data, { name: withName, rest: e.rest, superset: e.superset, sets: open.map((x) => ({ type: x.type || 'normal' })) });
+      const fresh = buildExercise(data, { name: withName, rest: e.rest, superset: e.superset, sets: open.map((x) => ({ type: x.type || 'normal' })) }, { keepSets: true });
       const started = e.sets.some((x) => x.done);
       const exercises = started
         ? [...c.exercises.slice(0, ei), { ...e, sets: e.sets.filter((x) => x.done) }, fresh, ...c.exercises.slice(ei + 1)]
