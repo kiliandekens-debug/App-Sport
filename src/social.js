@@ -157,7 +157,11 @@ export function gymPost(w, data, { loads = true, hr = null } = {}) {
   for (const s of work) { if (!byEx.has(s.exercise)) byEx.set(s.exercise, []); byEx.get(s.exercise).push(s); }
   const records = [];
   const exercises = [...byEx].map(([name, sets]) => {
-    const best = sets.reduce((b, s) => (s.weight_kg * (1 + s.reps / 30) > b.weight_kg * (1 + b.reps / 30) ? s : b), sets[0]);
+    // Bodyweight sets (0 kg) all have an e1RM of 0: the best one is the one with most reps.
+    const best = sets.reduce((b, s) => {
+      const d = s.weight_kg * (1 + s.reps / 30) - b.weight_kg * (1 + b.reps / 30);
+      return d > 0 || (d === 0 && s.reps > b.reps) ? s : b;
+    }, sets[0]);
     const ex = data.exercises?.get(name);
     if (ex && ex.history.length > 1 && ex.best && ex.best.date.getTime() === w.start.getTime()) records.push(`${name} ${fmtKg(ex.best.kg)} kg × ${ex.best.reps}`);
     return {
