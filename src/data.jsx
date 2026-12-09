@@ -40,6 +40,7 @@ export function DataProvider({ userId, children }) {
   const [loading, setLoading] = useState(!cached);
   const [synced, setSynced] = useState(false);
   const [error, setError] = useState(null);
+  const lastShoes = useRef(cached?.shoes || []);
 
   const refresh = useCallback(async () => {
     try {
@@ -55,7 +56,8 @@ export function DataProvider({ userId, children }) {
         loadAccess().catch(() => ({ beta: null, premium: false })),
         // Account server unreachable: the copy of the account kept on the device (it holds the programme).
         supabase.auth.getUser().catch(() => ({ data: null })).then(async (r) => (r?.data?.user ? r : { data: { user: (await supabase.auth.getSession()).data?.session?.user } })).catch(() => null),
-        fetchAll('shoes', '*', 'created_at').catch(() => []),
+        // A failed read is not « no shoes »: keep the pairs already known.
+        fetchAll('shoes', '*', 'created_at').catch(() => lastShoes.current),
       ]);
       // A failed read is not « no plan »: keep what is shown (and the copy on the device) as it was.
       if (runProfileRes.error) throw runProfileRes.error;
@@ -65,6 +67,7 @@ export function DataProvider({ userId, children }) {
       // The strength programme chosen (fixed coach programme), kept with the account.
       const program = userRes?.data?.user?.user_metadata?.program || null;
       const next = { workouts: [...byId.values()], custom, plans, routines, runLogs, runProfile: runProfileRes.data || null, superadmin: adminRes.data === true, access, program, shoes };
+      lastShoes.current = shoes;
       setRaw(next);
       setSynced(true);
       setError(null);
