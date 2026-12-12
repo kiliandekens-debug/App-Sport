@@ -154,6 +154,13 @@ with sync_playwright() as p:
                 pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
                 gaps = pg.evaluate("(() => { const n = document.querySelector('.nav-in').getBoundingClientRect(); const a = [...document.querySelectorAll('.nav-in a')].map((x) => x.getBoundingClientRect()); return [a[0].left - n.left, n.right - a[a.length - 1].right]; })()")
                 check(abs(gaps[0] - gaps[1]) < 2, f'{mode} tab bar centred ({gaps})')
+            if path == '/variante':
+                # 1.44.4: a variant identical to its base exercise cannot be saved (it would only copy it).
+                pg.goto(BASE + '/variante?nom=' + 'Développé militaire (haltères)'); pg.wait_for_timeout(800)
+                save_btn = pg.get_by_role('button', name='Enregistrer la variante')
+                check(save_btn.is_disabled() and pg.get_by_text("même nom que l'exercice de base").count() == 1, f'{mode} variant identical to its base cannot be saved')
+                pg.get_by_role('button', name='Pronation').click(); pg.wait_for_timeout(200)
+                check(save_btn.is_enabled() and pg.get_by_text('Développé militaire (haltères, prise pronation)').count() == 1, f'{mode} variant with a change can be saved')
             if path == '/coach':
                 # Regression 1.5.4: a 3-digit load must not slide under the + button of the stepper.
                 over = pg.evaluate("""() => { const b = document.querySelector('button[aria-label^="Plus de charge"]'); if (!b) return -1;

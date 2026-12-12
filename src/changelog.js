@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.4', date: '2026-12-12', title: 'Petit correctif',
+    items: [
+      'Nouvelle variante : si rien ne change par rapport à l\'exercice de base, l\'app te le dit au lieu d\'enregistrer une copie du même exercice.',
+    ],
+  },
+  {
     version: '1.44.3', date: '2026-12-09', title: 'Petits correctifs',
     items: [
       'Semaine allégée : changer d\'exercice pendant la séance garde toutes les séries qui restaient.',

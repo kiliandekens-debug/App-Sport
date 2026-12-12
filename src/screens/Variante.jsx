@@ -43,9 +43,11 @@ export function VarianteForm({ base, onSaved, embedded }) {
   if (prise !== 'Neutre') parts.push(`prise ${prise.toLowerCase()}`);
   if (cote === 'Un bras') parts.push('unilatéral');
   const name = baseName ? `${stripParen(baseName.trim())} (${parts.join(', ')})` : '';
+  // Nothing changed from the base exercise: saving would only create a copy of it.
+  const sameAsBase = !!name && name.toLowerCase() === baseName.trim().toLowerCase();
 
   const save = async () => {
-    if (!name) return;
+    if (!name || sameAsBase) return;
     setSaving(true);
     setMsg('');
     const { error } = await supabase.from('custom_exercises').insert({ name, base: baseName || null, muscle, equip, notes: notes || null, separate_progress: sep });
@@ -92,8 +94,9 @@ export function VarianteForm({ base, onSaved, embedded }) {
       <div className="stack" style={{ gap: 2 }}>
         <span className="xs muted">Nom dans l'app</span>
         <span className="display" style={{ fontSize: 18, fontWeight: 600 }}>{name || '–'}</span>
+        {sameAsBase && <span className="xs muted">C'est le même nom que l'exercice de base : change le sens, la prise, le côté ou le matériel.</span>}
       </div>
-      <button className="btn primary big" style={{ height: 52, borderRadius: 14 }} disabled={!name || saving} onClick={save}>{saving ? 'Enregistrement…' : 'Enregistrer la variante'}</button>
+      <button className="btn primary big" style={{ height: 52, borderRadius: 14 }} disabled={!name || sameAsBase || saving} onClick={save}>{saving ? 'Enregistrement…' : 'Enregistrer la variante'}</button>
       {msg && <span className="small accent">{msg}</span>}
     </div>
   );
