@@ -11,6 +11,20 @@ import { ExercisePicker } from './Exercices.jsx';
 const TYPE_COLOR = { warmup: 'var(--warm)', dropset: 'var(--drop)', failure: 'var(--danger)' };
 const restLabel = (sec) => (sec ? mmss(sec) : 'Désactivé');
 
+// Fixed load: the text typed is kept as is ("22," while typing 22,5), the routine gets the number.
+function KgInput({ label, value, onChange }) {
+  const [text, setText] = useState(value == null ? '' : String(value).replace('.', ','));
+  return (
+    <input className="input" style={{ height: 40, width: 84, textAlign: 'center' }} inputMode="decimal" aria-label={label} placeholder="auto" value={text}
+      onChange={(ev) => {
+        const t = ev.target.value;
+        const n = Number(t.trim().replace(',', '.'));
+        setText(t);
+        onChange(t.trim() === '' || !Number.isFinite(n) ? null : n);
+      }} />
+  );
+}
+
 export default function Routine() {
   const { id } = useParams();
   const data = useData();
@@ -120,7 +134,7 @@ export default function Routine() {
                       <button aria-label={`Série ${k + 1}, ${SET_NAME[type]}. Changer le type`} onClick={() => setSet(i, k, { type: SET_TYPES[(SET_TYPES.indexOf(type) + 1) % SET_TYPES.length] })}
                         style={{ width: 40, height: 40, borderRadius: 10, border: 'none', background: 'var(--raised)', color: TYPE_COLOR[type] || 'var(--text)', fontWeight: 700 }}>{label}</button>
                       <input className="input grow" style={{ height: 40, textAlign: 'center' }} inputMode="numeric" aria-label={`Reps visées, série ${k + 1}`} value={x.reps ?? ''} onChange={(ev) => setSet(i, k, { reps: ev.target.value === '' ? null : Number(ev.target.value) })} />
-                      <input className="input" style={{ height: 40, width: 84, textAlign: 'center' }} inputMode="decimal" aria-label={`Charge fixe en kg, série ${k + 1}`} placeholder="auto" value={x.kg ?? ''} onChange={(ev) => setSet(i, k, { kg: ev.target.value === '' ? null : Number(ev.target.value.replace(',', '.')) })} />
+                      <KgInput label={`Charge fixe en kg, série ${k + 1}`} value={x.kg} onChange={(kg) => setSet(i, k, { kg })} />
                     </div>
                   );
                 })}
