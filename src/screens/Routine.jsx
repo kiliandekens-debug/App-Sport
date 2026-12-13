@@ -35,6 +35,12 @@ export default function Routine() {
   const [r, setR] = useState(() => existing
     ? { id: existing.id, name: existing.name, exercises: existing.exercises || [] }
     : { name: '', exercises: [], position: data.routines.length });
+  // Opened before the routines were loaded (reload, direct link, older local copy): fill it in once it arrives.
+  const [seeded, setSeeded] = useState(!!existing);
+  if (!seeded && existing) {
+    setSeeded(true);
+    setR({ id: existing.id, name: existing.name, exercises: existing.exercises || [] });
+  }
   const [picking, setPicking] = useState(id === 'nouvelle');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');

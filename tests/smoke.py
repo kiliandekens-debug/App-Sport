@@ -271,6 +271,13 @@ with sync_playwright() as p:
     T['routines'] = [{'id': 'rlib', 'name': 'Pecs bibliothèque', 'position': 0, 'exercises': [
         {'name': 'Développé couché (haltères)', 'sets': [{'type': 'normal'}, {'type': 'normal'}]},
         {'name': 'Pec deck (machine)', 'sets': [{'type': 'normal'}]}]}]
+    # 1.44.5: a routine opened before the data is loaded shows its content, and a fixed load
+    # with decimals can be typed in the routine editor.
+    pg.goto(BASE + '/routines/rlib'); pg.wait_for_timeout(1000)
+    check(pg.locator('main input').first.input_value() == 'Pecs bibliothèque', 'routine opened directly shows its name and exercises')
+    kg_in = pg.get_by_role('textbox', name='Charge fixe en kg, série 1').first
+    kg_in.click(timeout=3000); kg_in.press_sequentially('22,5'); pg.wait_for_timeout(200)
+    check(kg_in.input_value() == '22,5', f'routine fixed load keeps decimals ({kg_in.input_value()})')
     pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
     pg.get_by_role('button', name='Démarrer Pecs bibliothèque').click(); pg.wait_for_timeout(800)
     body = pg.locator('main').inner_text()
