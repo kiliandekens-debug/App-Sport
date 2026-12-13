@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.5', date: '2026-12-13', title: 'Petits correctifs',
+    items: [
+      'Routine : la charge fixe accepte les décimales, comme 22,5 kg.',
+      'Routine : ouverte avant la fin du chargement, elle ne s\'affiche plus vide.',
+    ],
+  },
+  {
     version: '1.44.4', date: '2026-12-12', title: 'Petit correctif',
     items: [
       'Nouvelle variante : si rien ne change par rapport à l\'exercice de base, l\'app te le dit au lieu d\'enregistrer une copie du même exercice.',

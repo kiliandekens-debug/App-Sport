@@ -1,7 +1,7 @@
 {
   "name": "app-sport",
   "private": true,
-  "version": "1.44.4",
+  "version": "1.44.5",
   "type": "module",
   "scripts": {
     "ocr": "node scripts/copy-ocr.mjs",
