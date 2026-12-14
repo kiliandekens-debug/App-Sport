@@ -244,6 +244,14 @@ with sync_playwright() as p:
               return Math.round(r.right - (h.right - 14)); }""")
             check(over <= 0, f'rest countdown fits in the header with long numbers ({over} px over)')
             pg.screenshot(path=f'{SHOTS}/flow-rest-head-long.png')
+            # 1.44.6: the watch view's rest screen shows the next set as it will be filled
+            # (last time's values) with its unit, not « 0 × » when its fields are still empty.
+            pg.goto(BASE + '/montre'); pg.wait_for_timeout(1000)
+            nxt = pg.locator('.watch').get_by_text('Ensuite', exact=False)
+            nt = nxt.first.inner_text() if nxt.count() else ''
+            check(' kg × ' in nt and ' 0 kg' not in nt, f'watch rest screen shows the next set ({nt!r})')
+            pg.screenshot(path=f'{SHOTS}/flow-montre-rest.png')
+            pg.goto(BASE + '/seance'); pg.wait_for_timeout(1000)
         s = pg.get_by_role('button', name='Passer', exact=True)
         if s.count(): s.click(); pg.wait_for_timeout(200)
     n0 = len(T['workouts'])

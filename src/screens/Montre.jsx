@@ -59,6 +59,11 @@ export default function Montre() {
     const pct = s.restTotal ? s.restLeft / s.restTotal : 0;
     const c = 2 * Math.PI * 56;
     const nextSet = ex && s.activeSet >= 0 ? ex.sets[s.activeSet] : null;
+    // Empty fields take last time's values on validation: show them, as on the lock screen.
+    const nextPrev = nextSet ? prevOf(ex, s.activeSet) : null;
+    const nKg = nextSet ? (nextSet.kg !== '' ? num(nextSet.kg) : Number(nextPrev?.kg) || 0) : 0;
+    const nReps = nextSet ? (nextSet.reps !== '' ? Math.round(num(nextSet.reps)) : Number(nextPrev?.reps) || 0) : 0;
+    const nextLoad = nKg > 0 ? (nReps > 0 ? `${fmtKg(nKg)} kg × ${nReps}` : `${fmtKg(nKg)} kg`) : nReps > 0 ? `${nReps} rep${nReps > 1 ? 's' : ''}` : '';
     return (
       <Frame>
         <div style={{ position: 'relative', width: 128, height: 128, alignSelf: 'center' }}>
@@ -72,7 +77,7 @@ export default function Montre() {
           </div>
         </div>
         <span className="xs muted" style={{ textAlign: 'center' }}>
-          {nextSet ? `Ensuite : série ${s.activeSet + 1} · ${fmtKg(num(nextSet.kg))} × ${nextSet.reps}` : s.next ? `Ensuite : ${s.next.name}` : 'Dernière série faite'}
+          {nextSet ? `Ensuite : série ${s.activeSet + 1}${nextLoad ? ` · ${nextLoad}` : ''}` : s.next ? `Ensuite : ${s.next.name}` : 'Dernière série faite'}
         </span>
         <div className="grid3" style={{ gap: 6, marginTop: 'auto' }}>
           <button className="btn" aria-label="Retirer 15 secondes" onClick={() => s.shiftRest(-15)}>−15</button>
