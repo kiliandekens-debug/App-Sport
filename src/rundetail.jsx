@@ -182,7 +182,8 @@ export function RunDetail({ l, data }) {
   const splits = st?.km || [];
   const speeds = splits.map((k) => k.m / k.s);
   const [vMin, vMax] = [Math.min(...speeds), Math.max(...speeds)];
-  const fastest = splits.length ? splits.reduce((a, k, i) => (k.m >= 990 && k.s < (splits[a].m >= 990 ? splits[a].s : Infinity) ? i : a), 0) : -1;
+  // Fastest full kilometre; none (-1) when the run is shorter than 1 km.
+  const fastest = splits.reduce((a, k, i) => (k.m >= 990 && (a < 0 || k.s < splits[a].s) ? i : a), -1);
   const paces = data.runProfile?.ref_time_s ? pacesOf(data.runProfile) : null;
   // Pace zones from the training paces of the plan: very easy, easy, steady, threshold, fast.
   const paceZones = (() => {
