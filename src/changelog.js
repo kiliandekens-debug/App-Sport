@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.7', date: '2026-12-15', title: 'Petits correctifs',
+    items: [
+      'Fiche d\'un exercice : les séries au poids du corps s\'affichent « 12 reps » au lieu de « 0 × 12 », et les autres séries prennent leur unité (« 37,4 kg × 10 »).',
+      'Détail d\'une course de moins d\'1 km : plus de kilomètre « le plus rapide » mis en avant à tort dans les temps au km.',
+    ],
+  },
+  {
     version: '1.44.6', date: '2026-12-14', title: 'Petit correctif',
     items: [
       'Vue montre : pendant le repos, la série suivante affiche la charge et les reps prévues (« 37,4 kg × 10 ») au lieu de « 0 × » quand ses cases sont encore vides.',
