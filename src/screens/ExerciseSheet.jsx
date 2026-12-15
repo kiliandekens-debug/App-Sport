@@ -4,6 +4,9 @@ import { ExerciseImage, Icon } from '../components.jsx';
 import { fmtKg, fmtDay } from '../lib/stats.js';
 import { muscleOf, equipOf, exLabel } from '../lib/exercises.js';
 
+// A set as read aloud: "37,4 kg × 10", or "12 reps" at bodyweight (0 kg).
+const setText = (kg, reps) => (Number(kg) > 0 ? `${fmtKg(kg)} kg × ${reps}` : `${reps} rep${reps > 1 ? 's' : ''}`);
+
 // Bottom sheet with the exercise illustration and the user's history on it.
 export default function ExerciseSheet({ exercise, onClose, children }) {
   const data = useData();
@@ -24,11 +27,11 @@ export default function ExerciseSheet({ exercise, onClose, children }) {
         {st ? (
           <div className="grid3">
             <div className="tile" style={{ background: 'var(--raised)' }}><span className="xs muted">Séances</span><span className="v">{st.history.length}</span></div>
-            <div className="tile" style={{ background: 'var(--raised)' }}><span className="xs muted">Record</span><span className="v" style={{ fontSize: 16 }}>{fmtKg(st.best.kg)} × {st.best.reps}</span></div>
+            <div className="tile" style={{ background: 'var(--raised)' }}><span className="xs muted">Record</span><span className="v" style={{ fontSize: 16 }}>{st.best.kg > 0 ? `${fmtKg(st.best.kg)} × ${st.best.reps}` : setText(0, st.best.reps)}</span></div>
             <div className="tile" style={{ background: 'var(--raised)' }}><span className="xs muted">Dernière</span><span className="v" style={{ fontSize: 16 }}>{fmtDay(last.date)}</span></div>
           </div>
         ) : <span className="small muted">Jamais fait pour l'instant.</span>}
-        {last && <span className="small soft">Dernière fois : {last.sets.map((x) => `${fmtKg(x.weight_kg)} × ${x.reps}`).join(' · ')}</span>}
+        {last && <span className="small soft">Dernière fois : {last.sets.map((x) => setText(x.weight_kg, x.reps)).join(' · ')}</span>}
         {children}
         <span className="xs muted">Illustration : Free Exercise DB (domaine public).</span>
       </div>

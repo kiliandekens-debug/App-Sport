@@ -154,6 +154,12 @@ with sync_playwright() as p:
                 pg.goto(BASE + '/'); pg.wait_for_timeout(1200)
                 gaps = pg.evaluate("(() => { const n = document.querySelector('.nav-in').getBoundingClientRect(); const a = [...document.querySelectorAll('.nav-in a')].map((x) => x.getBoundingClientRect()); return [a[0].left - n.left, n.right - a[a.length - 1].right]; })()")
                 check(abs(gaps[0] - gaps[1]) < 2, f'{mode} tab bar centred ({gaps})')
+            if path == '/exercices':
+                # 1.44.7: the last sets in an exercise sheet carry their unit ("5,4 kg × 7"; "8 reps" at 0 kg).
+                pg.get_by_role('button', name='Voir Traction', exact=True).first.click(); pg.wait_for_timeout(600)
+                st = pg.locator('.sheet').inner_text()
+                check(re.search(r'Dernière fois : \d[\d,]* (kg × \d+|reps?)', st) is not None, f'{mode} exercise sheet: last sets with their unit ({st[st.find("Record"):][:60]!r})')
+                pg.get_by_role('button', name='Fermer').first.click(); pg.wait_for_timeout(300)
             if path == '/variante':
                 # 1.44.4: a variant identical to its base exercise cannot be saved (it would only copy it).
                 pg.goto(BASE + '/variante?nom=' + 'Développé militaire (haltères)'); pg.wait_for_timeout(800)
