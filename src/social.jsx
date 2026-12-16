@@ -31,7 +31,10 @@ export function ago(iso) {
   if (mins < 2) return 'À l\'instant';
   if (mins < 60) return `Il y a ${mins} min`;
   if (mins < 24 * 60) return `Il y a ${Math.round(mins / 60)} h`;
-  const days = Math.round(mins / 1440);
+  // Calendar days, not 24 h blocks: yesterday 8:00 seen tonight is « Hier ».
+  const day0 = new Date(d); day0.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = Math.round((today - day0) / 86400000);
   if (days === 1) return 'Hier';
   if (days < 7) return d.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase());
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
