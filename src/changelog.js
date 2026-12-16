@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.8', date: '2026-12-16', title: 'Petit correctif',
+    items: [
+      'Fil des amis : « Hier » désigne bien la veille. Une séance d\'avant-hier soir vue le matin ne s\'affiche plus « Hier », et une séance d\'hier matin vue le soir affiche « Hier » au lieu du nom du jour.',
+    ],
+  },
+  {
     version: '1.44.7', date: '2026-12-15', title: 'Petits correctifs',
     items: [
       'Fiche d\'un exercice : les séries au poids du corps s\'affichent « 12 reps » au lieu de « 0 × 12 », et les autres séries prennent leur unité (« 37,4 kg × 10 »).',
