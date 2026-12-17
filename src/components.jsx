@@ -7,7 +7,10 @@ import { SUPERSET_COLORS } from './lib/routines.js';
 export function ExerciseImage({ name, base, size = 48, animate = false, radius = 12 }) {
   const imgs = imagesOf(name, base);
   const [frame, setFrame] = useState(0);
-  const [broken, setBroken] = useState(false);
+  // Remembers which images failed, so another exercise shown in the same place gets its own photo.
+  const [brokenSrc, setBrokenSrc] = useState(null);
+  const broken = brokenSrc !== null && brokenSrc === imgs[0];
+  const setBroken = () => setBrokenSrc(imgs[0]);
   useEffect(() => {
     if (!animate || imgs.length < 2) return undefined;
     const t = setInterval(() => setFrame((f) => 1 - f), 900);
