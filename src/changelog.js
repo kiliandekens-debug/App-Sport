@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.9', date: '2026-12-17', title: 'Petit correctif',
+    items: [
+      'Illustrations des exercices : quand une photo ne se charge pas (hors ligne, ou photo absente), l\'exercice suivant affiché au même endroit retrouve sa propre photo au lieu de garder l\'icône d\'haltère (par exemple en changeant d\'exercice dans Progrès).',
+    ],
+  },
+  {
     version: '1.44.8', date: '2026-12-16', title: 'Petit correctif',
     items: [
       'Fil des amis : « Hier » désigne bien la veille. Une séance d\'avant-hier soir vue le matin ne s\'affiche plus « Hier », et une séance d\'hier matin vue le soir affiche « Hier » au lieu du nom du jour.',
