@@ -62,7 +62,7 @@ const RULES = [
   [/triceps|skull|barre au front|kickback|pushdown/, { triceps: 1 }],
   // Chest.
   [/(incliné|incline).*(couché|couche|développé|developpe|press|bench)|(couché|couche|développé|developpe|press|bench).*(incliné|incline)/, { pecHaut: 1, pecs: 0.5, deltAnt: 0.5, triceps: 0.5 }],
-  [/(incliné|incline).*(écarté|ecarte|fly)/, { pecHaut: 1, pecs: 0.5 }],
+  [/(incliné|incline).*(écarté|ecarte|fly)|(écarté|ecarte|fly).*(incliné|incline)/, { pecHaut: 1, pecs: 0.5 }],
   [/butterfly|pec deck|écarté|ecarte|\bfly/, { pecs: 1, pecHaut: 0.5, deltAnt: 0.5 }],
   [/couché|couche|décliné|decline|chest|bench|pompe|push-?up|dips/, { pecs: 1, pecHaut: 0.5, deltAnt: 0.5, triceps: 0.5 }],
   // Back.
