@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.10', date: '2026-12-18', title: 'Petit correctif',
+    items: [
+      'Écarté incliné (haltères ou poulie) : compté pour le haut des pectoraux, comme le développé incliné, sur le schéma des muscles et dans les conseils de la séance.',
+    ],
+  },
+  {
     version: '1.44.9', date: '2026-12-17', title: 'Petit correctif',
     items: [
       'Illustrations des exercices : quand une photo ne se charge pas (hors ligne, ou photo absente), l\'exercice suivant affiché au même endroit retrouve sa propre photo au lieu de garder l\'icône d\'haltère (par exemple en changeant d\'exercice dans Progrès).',
