@@ -80,7 +80,7 @@ function Main({ user }) {
     try {
       const parsed = parseHevyCsv(await file.text());
       if (!parsed.length) throw new Error('Aucune séance trouvée dans ce fichier.');
-      const res = await importWorkouts(parsed, data.workouts, (d, t) => setStatus(`Import… ${d} / ${t} séances`));
+      const res = await importWorkouts(parsed, data.workouts, (d, t) => setStatus(`Import… ${d} / ${t} séance${t > 1 ? 's' : ''}`));
       await data.refresh();
       setStatus(added(res, 'séance'));
     } catch (err) {
