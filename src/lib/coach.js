@@ -36,7 +36,7 @@ export function reviewLastSession(data, { lest = false } = {}) {
       return {
         name,
         kind: 'question',
-        text: `Sur ${name.toLowerCase()}, tu es passé de ${kg(prev.maxKg)} à ${kg(maxKg)}, avec ${maxReps} reps au mieux. Que s'est-il passé ?`,
+        text: `Sur ${name.toLowerCase()}, tu es passé de ${kg(prev.maxKg)} à ${kg(maxKg)}, avec ${maxReps} rep${maxReps > 1 ? 's' : ''} au mieux. Que s'est-il passé ?`,
         before: prev.maxKg,
         now: maxKg,
         replies: {
