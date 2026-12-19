@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.11', date: '2026-12-19', title: 'Petits correctifs',
+    items: [
+      'Coach de la séance : « 1 rep au mieux » au lieu de « 1 reps au mieux » quand la charge a beaucoup baissé.',
+      'Import d\'un fichier de séances : « 1 / 1 séance » au lieu de « 1 / 1 séances » pendant l\'import d\'une seule séance.',
+    ],
+  },
+  {
     version: '1.44.10', date: '2026-12-18', title: 'Petit correctif',
     items: [
       'Écarté incliné (haltères ou poulie) : compté pour le haut des pectoraux, comme le développé incliné, sur le schéma des muscles et dans les conseils de la séance.',
