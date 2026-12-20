@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.12', date: '2026-12-20', title: 'Petit correctif',
+    items: [
+      'Accueil › Cette semaine : le temps total s\'affiche « 2 h 00 » au lieu de « 1 h 60 » quand il tombe juste sous l\'heure pleine.',
+    ],
+  },
+  {
     version: '1.44.11', date: '2026-12-19', title: 'Petits correctifs',
     items: [
       'Coach de la séance : « 1 rep au mieux » au lieu de « 1 reps au mieux » quand la charge a beaucoup baissé.',
