@@ -49,7 +49,7 @@ export default function Historique() {
                   </span>
                   <span className="grow stack" style={{ gap: 1, minWidth: 0 }}>
                     <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.kind === 'gym' ? it.w.title : `${logTitle(it.l)}, ${fmtKg(Number(it.l.distance_km))} km`}</span>
-                    <span className="xs muted">{dayLabel(it.date)}{it.kind === 'gym' ? `, ${nSeries(it.w.sets.filter((s) => s.set_type !== 'warmup').length)}, ${fmtInt(volume(it.w))} kg` : `, ${hms(it.l.duration_s)}`}</span>
+                    <span className="xs muted">{dayLabel(it.date)}{it.kind === 'gym' ? `, ${nSeries(it.w.sets.filter((s) => isWork(s)).length)}${volume(it.w) > 0 ? `, ${fmtInt(volume(it.w))} kg` : ''}` : `, ${hms(it.l.duration_s)}`}</span>
                   </span>
                   <Icon name="chevron" size={18} />
                 </button>

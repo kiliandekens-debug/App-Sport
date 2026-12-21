@@ -44,7 +44,7 @@ export function DayDetail({ d, onRun, onGym, onRunLog, hideRunLink = false, gymP
             <span className="day-ic k-gym"><Icon name="dumbbell" size={18} /></span>
             <span className="grow stack" style={{ gap: 1 }}>
               <span style={{ fontWeight: 650 }}>{w.title}</span>
-              <span className="xs muted">{work.length} série{work.length > 1 ? "s" : ""}, {fmtInt(volumeOf(w.sets))} kg{w.end ? `, ${Math.round((w.end - w.start) / 60000)} min` : ''}</span>
+              <span className="xs muted">{work.length} série{work.length > 1 ? "s" : ""}{volumeOf(w.sets) > 0 ? `, ${fmtInt(volumeOf(w.sets))} kg` : ''}{w.end ? `, ${Math.round((w.end - w.start) / 60000)} min` : ''}</span>
             </span>
             <Icon name="chevron" size={18} />
           </button>
