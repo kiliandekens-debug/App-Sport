@@ -6,6 +6,13 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.13', date: '2026-12-21', title: 'Petit correctif',
+    items: [
+      'Historique : le nombre de séries d\'une séance est le même que dans sa fiche (les séries chronométrées sans charge, comme la planche, ne sont plus comptées d\'un côté et pas de l\'autre).',
+      'Historique et calendrier : une séance faite uniquement au poids du corps n\'affiche plus « 0 kg ».',
+    ],
+  },
+  {
     version: '1.44.12', date: '2026-12-20', title: 'Petit correctif',
     items: [
       'Accueil › Cette semaine : le temps total s\'affiche « 2 h 00 » au lieu de « 1 h 60 » quand il tombe juste sous l\'heure pleine.',
