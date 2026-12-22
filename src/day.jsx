@@ -148,7 +148,7 @@ export function WorkoutSheet({ id, onClose }) {
                       <ExerciseImage name={e.name} size={44} radius={12} />
                       <div className="grow stack" style={{ gap: 2, minWidth: 0 }}>
                         <span style={{ fontWeight: 650, lineHeight: 1.25 }}>{exLabel(e.name)}</span>
-                        <span className="xs muted">{e.sets.filter((x) => isWork(x)).length} série{e.sets.filter((x) => isWork(x)).length > 1 ? 's' : ''}{pr ? '' : stat?.best ? `, record ${fmtKg(stat.best.kg)} kg × ${stat.best.reps}` : ''}</span>
+                        <span className="xs muted">{e.sets.filter((x) => isWork(x)).length} série{e.sets.filter((x) => isWork(x)).length > 1 ? 's' : ''}{pr ? '' : stat?.best ? `, record ${stat.best.kg > 0 ? `${fmtKg(stat.best.kg)} kg × ${stat.best.reps}` : `${stat.best.reps} rep${stat.best.reps > 1 ? 's' : ''}`}` : ''}</span>
                       </div>
                       {pr && <span className="tag rec">Record</span>}
                     </div>

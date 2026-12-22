@@ -59,7 +59,7 @@ function ExerciseCard({ e, ei, s, best, isCurrent, onOpen, cardRef }) {
         <div className="grow stack" style={{ gap: 3 }}>
           <SupersetTag letter={e.superset} />
           <span className="display" style={{ fontSize: 17, lineHeight: 1.2 }}>{exLabel(e.name)}</span>
-          {best && <span className="xs muted">Record {fmtKg(best.kg)} kg × {best.reps}</span>}
+          {best && <span className="xs muted">Record {best.kg > 0 ? `${fmtKg(best.kg)} kg × ${best.reps}` : `${best.reps} rep${best.reps > 1 ? 's' : ''}`}</span>}
         </div>
         <button className="icon-btn sq" aria-label={`Options de ${e.name}`} aria-expanded={menu} onClick={() => (menu ? closeMenu() : setMenu(true))}><Icon name={menu ? 'close' : 'more'} size={18} /></button>
       </div>

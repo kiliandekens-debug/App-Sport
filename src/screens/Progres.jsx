@@ -181,7 +181,7 @@ export default function Progres() {
               <div key={e.name}>
                 <span style={{ fontSize: 15 }} className="grow">{exLabel(e.name)}</span>
                 <span className="stack" style={{ gap: 0, alignItems: 'flex-end' }}>
-                  <span className="display" style={{ fontWeight: 600 }}>{fmtKg(e.best.kg)} kg × {e.best.reps}</span>
+                  <span className="display" style={{ fontWeight: 600 }}>{e.best.kg > 0 ? `${fmtKg(e.best.kg)} kg × ${e.best.reps}` : `${e.best.reps} rep${e.best.reps > 1 ? 's' : ''}`}</span>
                   <span className="xs muted">{fmtDay(e.best.date)} {e.best.date.getFullYear()}</span>
                 </span>
               </div>

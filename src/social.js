@@ -163,7 +163,7 @@ export function gymPost(w, data, { loads = true, hr = null } = {}) {
       return d > 0 || (d === 0 && s.reps > b.reps) ? s : b;
     }, sets[0]);
     const ex = data.exercises?.get(name);
-    if (ex && ex.history.length > 1 && ex.best && ex.best.date.getTime() === w.start.getTime()) records.push(`${name} ${fmtKg(ex.best.kg)} kg × ${ex.best.reps}`);
+    if (ex && ex.history.length > 1 && ex.best && ex.best.date.getTime() === w.start.getTime()) records.push(ex.best.kg > 0 ? `${name} ${fmtKg(ex.best.kg)} kg × ${ex.best.reps}` : `${name} ${ex.best.reps} rep${ex.best.reps > 1 ? 's' : ''}`);
     return {
       n: name, s: sets.length,
       b: loads ? (best.weight_kg ? `${fmtKg(best.weight_kg)} kg × ${best.reps}` : `poids du corps × ${best.reps}`) : null,
