@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.14', date: '2026-12-22', title: 'Petit correctif',
+    items: [
+      'Records au poids du corps (pompes, tractions…) : « Record 15 reps » au lieu de « Record 0 kg × 15 » pendant la séance, dans le calendrier, dans Progrès et dans les publications partagées aux amis.',
+    ],
+  },
+  {
     version: '1.44.13', date: '2026-12-21', title: 'Petit correctif',
     items: [
       'Historique : le nombre de séries d\'une séance est le même que dans sa fiche (les séries chronométrées sans charge, comme la planche, ne sont plus comptées d\'un côté et pas de l\'autre).',
