@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.15', date: '2026-12-23', title: 'Petit correctif',
+    items: [
+      'Accueil et Course : « Demain » suit le calendrier. Autour du changement d\'heure, la séance du lendemain pouvait ne pas être marquée « Demain » (ou celle du jour même l\'être), et le conseil « jambes fraîches pour demain » visait le mauvais jour.',
+    ],
+  },
+  {
     version: '1.44.14', date: '2026-12-22', title: 'Petit correctif',
     items: [
       'Records au poids du corps (pompes, tractions…) : « Record 15 reps » au lieu de « Record 0 kg × 15 » pendant la séance, dans le calendrier, dans Progrès et dans les publications partagées aux amis.',
