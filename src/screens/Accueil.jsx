@@ -27,7 +27,7 @@ const firstName = (user) => (user?.user_metadata?.name || '').split(' ')[0] || '
 // Rounded to the minute first: 119.6 min reads « 2 h 00 », not « 1 h 60 ».
 const fmtDuration = (min) => { const m = Math.round(min); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 // "Aujourd'hui", "Demain", or the weekday.
-const whenOf = (date, now) => (sameDay(date, now) ? "Aujourd'hui" : sameDay(date, new Date(now.getTime() + 86400000)) ? 'Demain' : date.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()));
+const whenOf = (date, now) => (sameDay(date, now) ? "Aujourd'hui" : sameDay(date, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) ? 'Demain' : date.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()));
 
 export default function Accueil({ user }) {
   const data = useData();
@@ -65,7 +65,7 @@ export default function Accueil({ user }) {
   const todayGym = program ? program.days.find((x) => x?.today) || null : null;
   const nextIsToday = !!(program && next && todayGym && !todayGym.done && todayGym.routine.id === next.id);
   const nextDay = program && next ? program.days.find((x) => x && x.routine.id === next.id && !x.done) : null;
-  const tomorrow = new Date(today.getTime() + 86400000);
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
   const tomorrowRun = run ? run.weeks.flat().find((s) => !s.off && sameDay(s.date, tomorrow)) : null;
   const legsYesterday = data.workouts.some((w) => today - w.start < 30 * 3600000 && !sameDay(w.start, today) && w.sets.filter((s) => muscleOf(s.exercise) === 'Jambes').length >= 6);
   const advice0 = adviceOfDay({ date: today, run: todayRun, gym: todayGym && !todayGym.done ? todayGym.dayId : null, tomorrowHard: tomorrowRun && (tomorrowRun.kind === 'quality' || tomorrowRun.kind === 'long'), legsYesterday, pause: run?.pause || null });

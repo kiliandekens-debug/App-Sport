@@ -15,7 +15,9 @@ import { GOALS, DAYS, DAY_SHORT, SLOT, PHASES, buildPlan, appleSteps, sessionSte
 const FILL = { warm: 'var(--z0)', cool: 'var(--z0)', rest: 'var(--z0)', recovery: 'var(--z0)', easy: 'var(--z1)', steady: 'var(--z1)', race: 'var(--z2)', tempo: 'var(--z3)', fast: 'var(--z4)', rep: 'var(--z4)', hill: 'var(--z4)', stride: 'var(--z4)' };
 const localYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const today = () => localYmd(new Date());
-const whenLabel = (s) => (s.today ? "Aujourd'hui" : s.ymd === localYmd(new Date(Date.now() + 86400000)) ? 'Demain' : `${DAY_SHORT[(s.date.getDay() + 6) % 7]} ${fmtDay(s.date)}`);
+// Next calendar day (not now + 24 h, which is wrong around daylight saving changes).
+const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return localYmd(d); };
+const whenLabel = (s) => (s.today ? "Aujourd'hui" : s.ymd === tomorrow() ? 'Demain' : `${DAY_SHORT[(s.date.getDay() + 6) % 7]} ${fmtDay(s.date)}`);
 
 // The session drawn as a profile: width = time, height = effort.
 function RunChart({ session }) {

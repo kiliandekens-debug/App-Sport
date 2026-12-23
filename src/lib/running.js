@@ -707,7 +707,7 @@ export function buildPlan(profile, logs, workouts = [], now = new Date()) {
   if (all.length && now < all[0].date) current = 0;
 
   let note = null;
-  if (next && (next.kind === 'quality' || next.kind === 'long') && next.ymd <= ymd(new Date(now.getTime() + 86400000))) {
+  if (next && (next.kind === 'quality' || next.kind === 'long') && next.ymd <= ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))) {
     const recentLegs = workouts.some((w) => now - w.start < 30 * 3600000 && w.sets.filter((s) => muscleOf(s.exercise) === 'Jambes').length >= 6);
     if (recentLegs) note = 'Tu as travaillé les jambes à la salle dans les dernières 24 h. Si elles sont lourdes, remplace la séance par un footing facile de même durée et décale la qualité de deux jours.';
   }
