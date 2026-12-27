@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.16', date: '2026-12-27', title: 'Petit correctif',
+    items: [
+      'Nouvelle variante : quand l\'app ne reconnaît pas le muscle de l\'exercice de base, le choix « Muscle » affichait Pectoraux mais la variante était enregistrée sans muscle. Le muscle affiché est maintenant celui qui est enregistré.',
+    ],
+  },
+  {
     version: '1.44.15', date: '2026-12-23', title: 'Petit correctif',
     items: [
       'Accueil et Course : « Demain » suit le calendrier. Autour du changement d\'heure, la séance du lendemain pouvait ne pas être marquée « Demain » (ou celle du jour même l\'être), et le conseil « jambes fraîches pour demain » visait le mauvais jour.',
