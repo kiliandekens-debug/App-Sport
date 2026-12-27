@@ -17,6 +17,8 @@ function Seg({ options, value, onChange, label }) {
 }
 
 const stripParen = (n) => n.replace(/\s*\([^)]*\)\s*$/, '');
+// "Autre" is not in the muscle list: the select would show Pectoraux while saving "Autre".
+const knownMuscle = (m, fallback) => (MUSCLES.includes(m) ? m : fallback);
 
 export function VarianteForm({ base, onSaved, embedded }) {
   const data = useData();
@@ -26,13 +28,13 @@ export function VarianteForm({ base, onSaved, embedded }) {
   const [cote, setCote] = useState('Deux bras');
   const [notes, setNotes] = useState('');
   const [sep, setSep] = useState(true);
-  const [muscle, setMuscle] = useState(base?.muscle || 'Épaules');
+  const [muscle, setMuscle] = useState(knownMuscle(base?.muscle, 'Épaules'));
   const [equip, setEquip] = useState(base?.equip || 'Machine');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
 
   useEffect(() => {
-    if (base) { setBaseName(base.name); setMuscle(base.muscle); setEquip(base.equip); }
+    if (base) { setBaseName(base.name); setMuscle((m) => knownMuscle(base.muscle, m)); setEquip(base.equip); }
   }, [base]);
   useEffect(() => {
     if (!base && baseName) { setMuscle(muscleOf(baseName) === 'Autre' ? muscle : muscleOf(baseName)); setEquip(equipOf(baseName)); }
