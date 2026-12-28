@@ -21,8 +21,10 @@ const volumeOf = (w) => volumeOfSets(w.sets);
 function setsText(sets) {
   if (!sets.length) return '';
   const same = sets.every((s) => s.weight_kg === sets[0].weight_kg);
+  // Body weight sets (0 kg): « poids du corps × 12, 10 » rather than « 0 kg × 12, 10 ».
+  const load = (kg) => (Number(kg) > 0 ? `${fmtKg(kg)} kg` : 'poids du corps');
   return same
-    ? `${fmtKg(sets[0].weight_kg)} kg × ${sets.map((s) => s.reps).join(', ')}`
+    ? `${load(sets[0].weight_kg)} × ${sets.map((s) => s.reps).join(', ')}`
     : sets.map((s) => `${fmtKg(s.weight_kg)} × ${s.reps}`).join(', ');
 }
 
@@ -156,7 +158,7 @@ export default function Coach() {
 
               {r.pr && (
                 <span className="row xs" style={{ gap: 6, color: 'var(--ok)', fontWeight: 700 }}>
-                  <Icon name="check" size={14} width={3} />Nouveau record : {fmtKg(r.pr.kg)} kg × {r.pr.reps}
+                  <Icon name="check" size={14} width={3} />Nouveau record : {r.pr.kg > 0 ? `${fmtKg(r.pr.kg)} kg × ${r.pr.reps}` : `${r.pr.reps} rep${r.pr.reps > 1 ? 's' : ''}`}
                 </span>
               )}
 
