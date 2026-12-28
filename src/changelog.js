@@ -6,6 +6,14 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.17', date: '2026-12-28', title: 'Petit correctif',
+    items: [
+      'Plan de course : quand tu choisis tes jours toi-même sans sortie longue, le résumé n\'affiche plus « la longue le dimanche ».',
+      'Résultat d\'une course : une date effacée par erreur bloque maintenant le bouton « Enregistrer la course » au lieu d\'afficher « Invalid time value ».',
+      'Bilan de séance : les exercices au poids du corps affichent « poids du corps × 12 » et « Nouveau record : 15 reps » au lieu de « 0 kg ».',
+    ],
+  },
+  {
     version: '1.44.16', date: '2026-12-27', title: 'Petit correctif',
     items: [
       'Nouvelle variante : quand l\'app ne reconnaît pas le muscle de l\'exercice de base, le choix « Muscle » affichait Pectoraux mais la variante était enregistrée sans muscle. Le muscle affiché est maintenant celui qui est enregistré.',
