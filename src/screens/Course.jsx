@@ -428,7 +428,7 @@ function Setup({ initial, onSave, onCancel, onStop, fit }) {
       <div className="pad stack" style={{ gap: 14, paddingTop: 10 }}>
         <div className="list">
           <button style={PLAIN} onClick={() => edit('goal')}><span className="grow stack" style={{ gap: 1, textAlign: 'left' }}><span className="xs muted">Objectif</span><b>{GOAL_TEXT[goal]}</b></span><span className="xs" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>Modifier</span></button>
-          <button style={PLAIN} onClick={() => edit('week')}><span className="grow stack" style={{ gap: 1, textAlign: 'left' }}><span className="xs muted">Ta semaine</span><b>{count} sorties, la longue le {DAYS[longDayOf(schedule)].toLowerCase()}</b></span><span className="xs" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>Modifier</span></button>
+          <button style={PLAIN} onClick={() => edit('week')}><span className="grow stack" style={{ gap: 1, textAlign: 'left' }}><span className="xs muted">Ta semaine</span><b>{count} sortie{count > 1 ? 's' : ''}{schedule.includes('long') ? `, la longue le ${DAYS[longDayOf(schedule)].toLowerCase()}` : ', sans sortie longue'}</b></span><span className="xs" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>Modifier</span></button>
           <button style={PLAIN} onClick={() => edit('race')}><span className="grow stack" style={{ gap: 1, textAlign: 'left' }}><span className="xs muted">Course objectif</span><b>{date ? `${raceName.trim() || GOALS[goal]?.label}, ${fmtDate(date)}` : 'Pas de date'}</b></span><span className="xs" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>Modifier</span></button>
         </div>
 
@@ -538,7 +538,8 @@ function ResultForm({ draft, session, onSave, onCancel, note }) {
   const set = (k, v) => setF({ ...f, [k]: v });
   const secs = parseDuration(f.duration);
   const km = Number(String(f.distance).replace(',', '.'));
-  const ok = km > 0 && secs > 0;
+  // An emptied date field would make the save fail with « Invalid time value ».
+  const ok = km > 0 && secs > 0 && !!f.when && !Number.isNaN(new Date(f.when).getTime());
   return (
     <section className="card stack" style={{ gap: 12 }} aria-label="Résultat de la course">
       <h2 className="label">Résultat à enregistrer</h2>
