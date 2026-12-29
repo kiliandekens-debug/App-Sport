@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.18', date: '2026-12-29', title: 'Petit correctif',
+    items: [
+      'Séance : pour un exercice au poids du corps, le conseil du coach affiche « Coach : 11 reps » au lieu de « 0 kg × 11 ». Même chose dans la vue montre, où « avant : 0 × 12 » devient « avant : 12 reps ».',
+    ],
+  },
+  {
     version: '1.44.17', date: '2026-12-28', title: 'Petit correctif',
     items: [
       'Plan de course : quand tu choisis tes jours toi-même sans sortie longue, le résumé n\'affiche plus « la longue le dimanche ».',
