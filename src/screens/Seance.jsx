@@ -101,7 +101,7 @@ function ExerciseCard({ e, ei, s, best, isCurrent, onOpen, cardRef }) {
         </select>
       </label>
       {e.target && <span className="xs muted">Objectif : {targetText(e.target)}</span>}
-      {e.plan && <span className="xs accent">Coach : {fmtKg(e.plan.kg)} kg × {e.plan.reps}. {e.plan.reason}.</span>}
+      {e.plan && <span className="xs accent">Coach : {Number(e.plan.kg) > 0 ? `${fmtKg(e.plan.kg)} kg × ${e.plan.reps}` : `${e.plan.reps} rep${e.plan.reps > 1 ? 's' : ''}`}. {e.plan.reason}.</span>}
 
       <div className="sets-head"><span>Série</span><span className="prev">Précédent</span><span style={{ textAlign: 'center' }}>Kg</span><span style={{ textAlign: 'center' }}>Reps</span><span /><span /></div>
       <div className="stack" style={{ gap: 6 }}>

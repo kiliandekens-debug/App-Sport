@@ -8,6 +8,9 @@ import { fmtKg, fmtInt } from '../lib/stats.js';
 import { incrementOf, exLabel } from '../lib/exercises.js';
 import { Icon } from '../components.jsx';
 
+// « 20 × 8 », or « 12 reps » at body weight (0 kg).
+const loadText = (kg, reps) => (Number(kg) > 0 ? `${fmtKg(kg)} × ${reps}` : `${reps} rep${Number(reps) > 1 ? 's' : ''}`);
+
 // Compact view for a watch-sized screen: one piece of information at a time.
 export default function Montre() {
   const s = useSession();
@@ -127,7 +130,7 @@ export default function Montre() {
       <div className="between xs"><span className="accent" style={{ fontWeight: 600 }}>{mmss(s.elapsed)}</span><span className="muted">{s.done}/{s.total}</span></div>
       <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.2 }}>{exLabel(ex.name)}</span>
       <span className="muted" style={{ fontSize: 11 }}>
-        {firstOfEx && ex.plan ? `Coach : ${fmtKg(ex.plan.kg)} × ${ex.plan.reps}` : `Série ${s.activeSet + 1} / ${ex.sets.length}${prev ? ` · avant : ${fmtKg(prev.kg)} × ${prev.reps}` : ''}`}
+        {firstOfEx && ex.plan ? `Coach : ${loadText(ex.plan.kg, ex.plan.reps)}` : `Série ${s.activeSet + 1} / ${ex.sets.length}${prev ? ` · avant : ${loadText(prev.kg, prev.reps)}` : ''}`}
       </span>
       <div className="grid2" style={{ gap: 6 }}>
         <button className={`cell ${field === 'kg' ? 'sel' : ''}`} style={{ color: 'inherit' }} onClick={() => setField('kg')} aria-pressed={field === 'kg'} aria-label={`Charge ${fmtKg(kgShown)} kilos`}>
