@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.19', date: '2026-12-30', title: 'Petit correctif',
+    items: [
+      'Apple Watch (après mise à jour de l\'app) : pour un exercice au poids du corps, la montre affiche « Coach : 11 reps » et « Avant : 12 reps » au lieu de « 0 × 11 » et « 0 × 12 ».',
+    ],
+  },
+  {
     version: '1.44.18', date: '2026-12-29', title: 'Petit correctif',
     items: [
       'Séance : pour un exercice au poids du corps, le conseil du coach affiche « Coach : 11 reps » au lieu de « 0 kg × 11 ». Même chose dans la vue montre, où « avant : 0 × 12 » devient « avant : 12 reps ».',
