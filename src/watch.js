@@ -21,6 +21,8 @@ import { storedRestHr } from './lib/cardio.js';
 const SEQ = 'app-sport-watch-seq';
 const readSeq = () => { try { return Number(localStorage.getItem(SEQ)) || 0; } catch { return 0; } };
 const writeSeq = (v) => { try { localStorage.setItem(SEQ, String(v)); } catch { /* private mode */ } };
+// « 20 × 8 », or « 12 reps » at body weight (0 kg), as in the watch view of the web app.
+const loadText = (kg, reps) => (Number(kg) > 0 ? `${fmtKg(kg)} × ${reps}` : `${reps} rep${Number(reps) > 1 ? 's' : ''}`);
 
 // What the watch needs, with the values shown in grey (last time) already filled in.
 // No clock-dependent field: the watch computes elapsed time and rest left itself.
@@ -136,7 +138,7 @@ export function watchState(s, suggestion, ack, data) {
         rest: e.rest ?? 0,
         superset: e.superset || '',
         step: incrementOf(e.name),
-        coach: e.plan ? `${fmtKg(e.plan.kg)} × ${e.plan.reps}` : '',
+        coach: e.plan ? loadText(e.plan.kg, e.plan.reps) : '',
         alts: data ? alternativesOf(data, e.name) : [],
         sets: e.sets.map((x, j) => {
           const p = prevOf(e, j);
@@ -146,7 +148,7 @@ export function watchState(s, suggestion, ack, data) {
             warm: x.type === 'warmup',
             type: x.type || 'normal',
             done: Boolean(x.done),
-            prev: p ? `${fmtKg(p.kg)} × ${p.reps}` : '',
+            prev: p ? loadText(p.kg, p.reps) : '',
           };
         }),
       })),
