@@ -26,8 +26,15 @@ const s_ = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 const firstName = (user) => (user?.user_metadata?.name || '').split(' ')[0] || 'Kilian';
 // Rounded to the minute first: 119.6 min reads « 2 h 00 », not « 1 h 60 ».
 const fmtDuration = (min) => { const m = Math.round(min); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
-// "Aujourd'hui", "Demain", or the weekday.
-const whenOf = (date, now) => (sameDay(date, now) ? "Aujourd'hui" : sameDay(date, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) ? 'Demain' : date.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase()));
+// "Aujourd'hui", "Demain", the weekday, or the weekday and date when it is a week away or more
+// (a plan that starts later, the run after a pause): « Samedi » alone would read as this week.
+const whenOf = (date, now) => {
+  if (sameDay(date, now)) return "Aujourd'hui";
+  if (sameDay(date, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))) return 'Demain';
+  const day = date.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^./, (c) => c.toUpperCase());
+  const ahead = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86400000);
+  return ahead >= 7 ? `${day} ${fmtDay(date)}` : day;
+};
 
 export default function Accueil({ user }) {
   const data = useData();
