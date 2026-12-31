@@ -6,6 +6,12 @@ export const BUILT_AT = __APP_BUILT_AT__;
 
 export const CHANGELOG = [
   {
+    version: '1.44.20', date: '2026-12-31', title: 'Petit correctif',
+    items: [
+      'Accueil : quand la prochaine sortie est dans une semaine ou plus (plan qui démarre plus tard, reprise après une pause), la carte affiche aussi la date, par exemple « Samedi 9 janv. · Course », au lieu de « Samedi » seul qui se lisait comme ce samedi.',
+    ],
+  },
+  {
     version: '1.44.19', date: '2026-12-30', title: 'Petit correctif',
     items: [
       'Apple Watch (après mise à jour de l\'app) : pour un exercice au poids du corps, la montre affiche « Coach : 11 reps » et « Avant : 12 reps » au lieu de « 0 × 11 » et « 0 × 12 ».',
